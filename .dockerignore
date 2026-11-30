@@ -8,3 +8,4 @@ server/data
 .env*
 public
 docs
+deploy/.env

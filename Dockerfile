@@ -9,5 +9,6 @@ RUN npm ci --ignore-scripts
 COPY tsconfig.json ./
 COPY src ./src
 COPY server ./server
+COPY scripts/backup-db.mjs ./scripts/
 EXPOSE 8787
 CMD ["npx", "tsx", "server/index.ts"]
