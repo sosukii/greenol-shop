@@ -1,5 +1,5 @@
 import { getOfferBySku } from '@/data/catalog'
-import { paymentMethods } from '@/config/site'
+import { PICKUP_ADDRESS, isPickup, paymentMethods } from '@/config/site'
 import { estimateDelivery } from './delivery'
 import { ValidationError, type CreateLeadInput, type CreateOrderInput, type Lead, type LeadStatus, type Order, type OrderStatus, type PaymentStatus } from './types'
 import { clean, normalizePhone, validateEmail, validatePhone, validateRequired } from './validation'
@@ -21,8 +21,10 @@ function validateOrder(i: CreateOrderInput) {
   set('name', validateRequired('имя')(i.customer?.name ?? ''))
   set('phone', validatePhone(i.customer?.phone ?? ''))
   set('email', validateEmail(i.customer?.email ?? ''))
-  set('city', validateRequired('город')(i.delivery?.city ?? ''))
-  set('address', validateRequired('адрес или пункт выдачи')(i.delivery?.address ?? ''))
+  if (!isPickup(i.delivery?.provider ?? '')) {
+    set('city', validateRequired('город')(i.delivery?.city ?? ''))
+    set('address', validateRequired('адрес или пункт выдачи')(i.delivery?.address ?? ''))
+  }
   if (!paymentMethods.some((m) => m.id === i.paymentMethod)) e.paymentMethod = 'Выберите способ оплаты'
   if (!i.idempotencyKey || String(i.idempotencyKey).length < 8) e.idempotencyKey = 'Нет ключа заказа'
   if (!Array.isArray(i.items) || !i.items.length) e.items = 'Корзина пуста'
@@ -72,7 +74,8 @@ export async function createOrder(store: Store, input: CreateOrderInput, now = n
       email: clean(input.customer.email, 120) || undefined,
       comment: clean(input.customer.comment, 500) || undefined,
     },
-    delivery: { provider: est.provider, providerTitle: est.providerTitle, city: clean(input.delivery.city, 100), address: clean(input.delivery.address, 250), price: est.price, daysMin: est.daysMin, daysMax: est.daysMax, estimated: true },
+    delivery: { provider: est.provider, providerTitle: est.providerTitle, // для самовывоза адрес задаёт сервер
+      city: isPickup(est.provider) ? 'Москва' : clean(input.delivery.city, 100), address: isPickup(est.provider) ? PICKUP_ADDRESS : clean(input.delivery.address, 250), price: est.price, daysMin: est.daysMin, daysMax: est.daysMax, estimated: true },
     payment: { method, status: method === 'card' ? 'pending' : 'unpaid' },
     items,
     subtotal,

@@ -48,12 +48,19 @@ export const paymentMethods = [
 export type PaymentMethodId = (typeof paymentMethods)[number]['id']
 
 /**
- * Тарифы доставки. Реальные API СДЭК/Ozon не подключены (нет договоров и ключей),
- * поэтому стоимость ориентировочная и пересчитывается менеджером при подтверждении заказа.
+ * Тарифы доставки. Набор способов — как на действующем сайте; API СДЭК/Ozon пока не подключены.
+ * Стартовые цены СДЭК и самовывоза взяты из оформления действующего сайта (расчёт по Москве),
+ * надбавка за штуку и Ozon — условные. Всё показывается как ориентировочное.
  */
+export const PICKUP_ADDRESS = 'г. Москва, ул. Стартовая, 14Т'
 export const deliveryProviders = [
-  { id: 'cdek', title: 'СДЭК', base: 350, perItem: 40, daysMin: 2, daysMax: 6 },
-  { id: 'ozon', title: 'Ozon Доставка', base: 300, perItem: 45, daysMin: 3, daysMax: 7 },
+  { id: 'cdek', title: 'СДЭК: пункт выдачи', base: 239, perItem: 40, daysMin: 2, daysMax: 6, pickup: false },
+  { id: 'cdek-door', title: 'СДЭК: курьер до двери', base: 485, perItem: 40, daysMin: 2, daysMax: 6, pickup: false },
+  { id: 'cdek-express', title: 'СДЭК Магистральный экспресс (пункт выдачи)', base: 876, perItem: 40, daysMin: 1, daysMax: 3, pickup: false },
+  { id: 'ozon', title: 'Ozon Доставка', base: 300, perItem: 45, daysMin: 3, daysMax: 7, pickup: false },
+  { id: 'pickup', title: 'Самовывоз, ул. Стартовая, 14Т', base: 150, perItem: 0, daysMin: 1, daysMax: 2, pickup: true },
 ] as const
+
+export const isPickup = (providerId: string) => !!deliveryProviders.find((p) => p.id === providerId)?.pickup
 
 export type DeliveryProviderId = (typeof deliveryProviders)[number]['id']

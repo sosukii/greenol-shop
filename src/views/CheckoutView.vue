@@ -5,7 +5,7 @@ import { api } from '@/api'
 import { estimateDelivery } from '@/core/delivery'
 import { ValidationError, type PaymentMethod } from '@/core/types'
 import { validateEmail, validatePhone, validateRequired } from '@/core/validation'
-import { deliveryProviders, paymentMethods } from '@/config/site'
+import { PICKUP_ADDRESS, deliveryProviders, isPickup, paymentMethods } from '@/config/site'
 import { useCartStore } from '@/stores/cart'
 import { useDeliveryStore } from '@/stores/delivery'
 import { formatPrice, plural } from '@/utils/format'
@@ -40,10 +40,11 @@ watch(() => form.provider, (p) => track('select_delivery', { provider: p }))
 
 const estimates = computed(() =>
   deliveryProviders.map((p) => {
-    try { return { ...p, est: form.city.trim() ? estimateDelivery(p.id, form.city, cart.count) : null } } catch { return { ...p, est: null } }
+    try { return { ...p, est: form.city.trim() || p.pickup ? estimateDelivery(p.id, form.city, cart.count) : null } } catch { return { ...p, est: null } }
   }),
 )
 const delivery = computed(() => estimates.value.find((e) => e.id === form.provider)?.est ?? null)
+const pickup = computed(() => isPickup(form.provider))
 const total = computed(() => cart.subtotal + (delivery.value?.price ?? 0))
 
 const rules: Record<string, (v: string) => string> = {
@@ -52,6 +53,7 @@ const rules: Record<string, (v: string) => string> = {
 const check = (f: string) => { errors[f] = rules[f]((form as never)[f]) }
 function validate() {
   Object.keys(rules).forEach(check)
+  if (pickup.value) { errors.city = ''; errors.address = '' }
   errors.consent = form.consent ? '' : 'Необходимо согласие на обработку персональных данных'
   return Object.values(errors).every((e) => !e)
 }
@@ -128,7 +130,8 @@ const classes = {
 
       <section :class="classes.card" aria-labelledby="c-delivery">
         <h2 id="c-delivery" :class="classes.h2">Доставка</h2>
-        <div :class="classes.grid2">
+        <p v-if="pickup" class="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">Заберите заказ по адресу: {{ PICKUP_ADDRESS }}. О готовности сообщит менеджер.</p>
+        <div v-else :class="classes.grid2">
           <UiCityInput v-model="form.city" label="Город" placeholder="Например, Казань" :recent="place.recent" @commit="place.remember" :error="errors.city" @focusout="check('city')" />
           <UiInput v-model="form.address" label="Адрес или пункт выдачи" autocomplete="street-address" :error="errors.address" @focusout="check('address')" />
         </div>

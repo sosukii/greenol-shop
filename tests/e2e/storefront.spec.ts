@@ -222,7 +222,7 @@ test.describe('выпадающие списки и подсказки горо�
     expect(o!.y).toBeGreaterThanOrEqual(c!.y + c!.height) // список под полем, а не поверх
     await option.click()
     await expect(city).toHaveValue('Санкт-Петербург')
-    await expect(page.getByText(/≈ 350 ₽/)).toBeVisible()
+    await expect(page.getByText(/≈ 239 ₽/)).toBeVisible()
   })
   test('подсказки ищут по ё/е и середине названия, свободный ввод остаётся', async ({ page }) => {
     await page.goto('/delivery')
@@ -239,7 +239,7 @@ test.describe('выпадающие списки и подсказки горо�
     await sel.focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('option', { name: 'Ozon Доставка' })).toBeVisible()
-    await page.keyboard.press('ArrowDown')
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown') // СДЭК ПВЗ → дверь → экспресс → Ozon
     await page.keyboard.press('Enter')
     await expect(sel).toContainText('Ozon Доставка')
   })
@@ -276,8 +276,8 @@ test.describe('доставка на товаре и в корзине', () => {
     await expect(box.getByText('Укажите город')).toBeVisible()
     await box.getByRole('combobox', { name: 'Город доставки' }).fill('каз')
     await page.getByRole('option', { name: 'Казань' }).click()
-    await expect(box.getByText('СДЭК')).toBeVisible()
-    await expect(box.getByText('≈ 350 ₽')).toBeVisible()
+    await expect(box.getByText('СДЭК: пункт выдачи')).toBeVisible()
+    await expect(box.getByText('≈ 239 ₽')).toBeVisible()
     await expect(box.getByText('Ozon Доставка')).toBeVisible()
     await expect(box.getByText('≈ 300 ₽')).toBeVisible()
   })
@@ -288,11 +288,11 @@ test.describe('доставка на товаре и в корзине', () => {
     await page.goto('/cart')
     const city = page.getByRole('combobox', { name: 'Город доставки' })
     await expect(city).toHaveValue('Казань') // подставился автоматически
-    await expect(page.getByText('≈ 350 ₽')).toBeVisible()
-    await page.getByRole('button', { name: 'Увеличить' }).click() // 2 шт: 350 + 40
-    await expect(page.getByText('≈ 390 ₽')).toBeVisible()
+    await expect(page.getByText('≈ 239 ₽')).toBeVisible()
+    await page.getByRole('button', { name: 'Увеличить' }).click() // 2 шт: 239 + 40
+    await expect(page.getByText('≈ 279 ₽')).toBeVisible()
     await city.fill('Самара')
-    await expect(page.getByText('≈ 390 ₽')).toBeVisible()
+    await expect(page.getByText('≈ 279 ₽')).toBeVisible()
     await expect(page.getByText(/Арт\./)).toHaveCount(0) // артикул в корзине убран
   })
 })
@@ -330,4 +330,19 @@ test('главная: над баннером четыре популярных 
   expect(pop!.y).toBeLessThan(hero!.y)
   await block.getByRole('link', { name: 'Перейти в каталог' }).click()
   await expect(page).toHaveURL(/\/catalog$/)
+})
+
+test('самовывоз: адрес вводить не нужно, цена 150 ₽, адрес подставляет сервер', async ({ page }) => {
+  await page.goto('/product/raskoksovka-dvigatelya-reanimator')
+  await page.getByRole('button', { name: 'В корзину', exact: true }).click()
+  await page.goto('/checkout')
+  await page.getByLabel('Имя').fill('Самовывоз Тест')
+  await page.getByLabel('Телефон').fill('9160001122')
+  await page.getByRole('radio', { name: /Самовывоз/ }).check()
+  await expect(page.getByLabel('Адрес или пункт выдачи')).toHaveCount(0)
+  await page.getByRole('radio', { name: /Наличными/ }).check()
+  await page.getByLabel(/Согласен на обработку/).check()
+  await page.getByRole('button', { name: /Оформить|Оплатить|Подтвердить/ }).last().click()
+  await expect(page).toHaveURL(/\/order\?id=/)
+  await expect(page.getByText('1 240 ₽').first()).toBeVisible() // 1 090 + 150
 })
