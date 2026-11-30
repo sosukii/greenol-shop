@@ -4,6 +4,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { hmacHex, signToken, verifyPassword, verifyToken } from '../src/core/auth'
 import { applyPaymentEvent, createLead, createOrder, markPaidManually, retryPayment, setLeadStatus, setOrderStatus, type Store } from '../src/core/orders'
 import { ValidationError, type Order } from '../src/core/types'
+import type { Notifier } from './notify'
 import { matchCity } from '../src/core/geo'
 import { approveAndShip, changeDelivery, setTrackNumber, testCarrier, type Carrier } from '../src/core/shipping'
 import { cities } from '../src/data/cities'
@@ -12,6 +13,8 @@ export interface AppConfig {
   store: Store
   /** служба доставки; по умолчанию тестовая заглушка */
   carrier?: Carrier
+  /** уведомления менеджерам; не задано — выключены */
+  notifier?: Notifier
   /** секрет подписи сессий */
   sessionSecret: string
   adminUser: string
@@ -47,6 +50,19 @@ const pub = ({ history: _h, idempotencyKey: _k, utm: _u, shipment, ...rest }: Or
 const SESSION_COOKIE = 'gr_admin'
 
 export function createApp(cfg: AppConfig) {
+  // уведомление не должно задерживать покупателя и тем более ронять заказ
+  const background = (c: Context, task: Promise<void> | undefined) => {
+    if (!task) return
+    const safe = task.catch(() => console.error('[notify] ошибка уведомления'))
+    try { c.executionCtx.waitUntil(safe) } catch { /* Node: промис выполнится сам */ }
+  }
+  const findOrder = async (id: string) => (await cfg.store.listOrders()).find((x) => x.id === id)
+  const payment = async (c: Context, id: string, status: 'paid' | 'failed' | 'cancelled') => {
+    const wasPaid = (await findOrder(id))?.payment.status === 'paid'
+    const o = await applyPaymentEvent(cfg.store, id, status)
+    if (!wasPaid && o.payment.status === 'paid') background(c, cfg.notifier?.orderPaid(o))
+    return o
+  }
   const app = new Hono()
   const loginLimit = limiter(5, 15 * 60_000)
   const writeLimit = limiter(20, 60_000)
@@ -84,7 +100,11 @@ export function createApp(cfg: AppConfig) {
   // ---- Публичные ----
   app.post('/api/orders', async (c) => {
     if (!writeLimit(ip(c))) return c.json({ error: 'rate-limited' }, 429)
-    return c.json(pub(await createOrder(cfg.store, await c.req.json())), 201)
+    const body = await c.req.json()
+    const repeat = (await cfg.store.listOrders()).some((o) => o.idempotencyKey === body?.idempotencyKey)
+    const order = await createOrder(cfg.store, body)
+    if (!repeat) background(c, cfg.notifier?.orderCreated(order))
+    return c.json(pub(order), 201)
   })
   app.get('/api/orders/:id', async (c) => {
     const o = (await cfg.store.listOrders()).find((x) => x.id === c.req.param('id'))
@@ -106,13 +126,13 @@ export function createApp(cfg: AppConfig) {
     if (sig !== (await hmacHex(cfg.webhookSecret, raw))) return c.json({ error: 'bad-signature' }, 401)
     const { orderId, status } = JSON.parse(raw)
     if (!['paid', 'failed', 'cancelled'].includes(status)) return c.json({ error: 'bad-status' }, 422)
-    return c.json(pub(await applyPaymentEvent(cfg.store, orderId, status)))
+    return c.json(pub(await payment(c, orderId, status)))
   })
   app.post('/api/payments/sandbox/:id/:outcome', async (c) => {
     if (cfg.paymentMode !== 'sandbox') return c.json({ error: 'forbidden' }, 403)
     const outcome = c.req.param('outcome')
     if (!['paid', 'failed', 'cancelled'].includes(outcome)) return c.json({ error: 'bad-status' }, 422)
-    return c.json(pub(await applyPaymentEvent(cfg.store, c.req.param('id'), outcome as 'paid')))
+    return c.json(pub(await payment(c, c.req.param('id'), outcome as 'paid')))
   })
 
   // ---- Админка ----

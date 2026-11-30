@@ -2,6 +2,7 @@
 import { serve } from '@hono/node-server'
 import { createApp } from './app'
 import { sqliteStore } from './sqliteStore'
+import { notifierFromEnv } from './notify'
 
 const need = (k: string) => {
   const v = process.env[k]
@@ -13,6 +14,7 @@ if (process.argv[1]?.endsWith('server/index.ts')) {
   const app = createApp({
     store: sqliteStore(process.env.DATA_FILE ?? './server/data/shop.db'),
     sessionSecret: need('SESSION_SECRET'),
+    notifier: notifierFromEnv(process.env),
     adminUser: need('ADMIN_USER'),
     adminHash: need('ADMIN_PASSWORD_HASH'),
     webhookSecret: need('PAYMENT_WEBHOOK_SECRET'),
