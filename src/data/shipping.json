@@ -1,0 +1,277 @@
+{
+ "promyvka-inzhektora-injection-system-purge-5-litrov": {
+  "weightG": 4200,
+  "sizeCm": [
+   20,
+   20,
+   28
+  ],
+  "unitsToConfirm": true
+ },
+ "promyvka-dizelnykh-sistem-diesel-purge-5-litrov": {
+  "weightG": 4600,
+  "sizeCm": null
+ },
+ "promyvka-inzhektora-injection-system-purge-1-litr": {
+  "weightG": 950,
+  "sizeCm": null
+ },
+ "raskoksovka-dvigatelya-reanimator": {
+  "weightG": 540,
+  "sizeCm": [
+   20,
+   20,
+   20
+  ]
+ },
+ "promyvka-dizelnykh-sistem-diesel-purge-1-litr": {
+  "weightG": 950,
+  "sizeCm": null
+ },
+ "g9-terminator-aktivnaya-pena-1": {
+  "weightG": 5000,
+  "sizeCm": [
+   20,
+   20,
+   40
+  ]
+ },
+ "raskoksovka-dvigatelya-reanimator-20sht": {
+  "weightG": 10800,
+  "sizeCm": null
+ },
+ "promyvka-inzhektora-injection-system-purge-1-litr-12sht": {
+  "weightG": 12000,
+  "sizeCm": null
+ },
+ "totek-astra-robot-1": {
+  "weightG": null,
+  "sizeCm": null
+ },
+ "totek-astra-robot-2": {
+  "weightG": null,
+  "sizeCm": null
+ },
+ "totek-promyvochnoe-maslo-astra-robot": {
+  "weightG": 5000,
+  "sizeCm": null
+ },
+ "totek-lm-road-racing-sae-5w30": {
+  "weightG": 5000,
+  "sizeCm": null
+ },
+ "totek-umt-sport": {
+  "weightG": null,
+  "sizeCm": null
+ },
+ "nabor-dlya-raskoksovki-i-ochistki-dvigatelya": {
+  "weightG": 5500,
+  "sizeCm": [
+   25,
+   25,
+   40
+  ]
+ },
+ "chekhly-na-sideniya-maksi-v-rulone-400-sht": {
+  "weightG": 15000,
+  "sizeCm": [
+   80,
+   22,
+   22
+  ]
+ },
+ "chekhly-na-sideniya-pnd-maksi-bez-pechati-v-pachkakh-100-sht": {
+  "weightG": 3800,
+  "sizeCm": [
+   80,
+   20,
+   5
+  ]
+ },
+ "chekhly-na-sideniya-standart-v-rulone-500-sht-bez-pechati": {
+  "weightG": 13500,
+  "sizeCm": [
+   72,
+   22,
+   22
+  ]
+ },
+ "chekhly-na-sideniya-standart-v-rulone-500-sht-s-nadpisiu": {
+  "weightG": 13500,
+  "sizeCm": [
+   72,
+   22,
+   22
+  ]
+ },
+ "chekhly-na-sideniya-ekonom-v-rulone-500-sht-bez-pechati": {
+  "weightG": 8000,
+  "sizeCm": [
+   67,
+   15,
+   15
+  ]
+ },
+ "shinnye-pakety-maksi-13-300-sht": {
+  "weightG": 9000,
+  "sizeCm": [
+   60,
+   25,
+   12
+  ]
+ },
+ "shinnye-pakety-maksi-19-300-sht": {
+  "weightG": 12000,
+  "sizeCm": [
+   60,
+   25,
+   15
+  ]
+ },
+ "shinnye-pakety-standart-300-sht": {
+  "weightG": 11500,
+  "sizeCm": [
+   59,
+   25,
+   12
+  ]
+ },
+ "chekhly-na-rul-s-rezinkoi-250-sht": {
+  "weightG": 1000,
+  "sizeCm": [
+   30,
+   30,
+   30
+  ]
+ },
+ "totek-ml-sae-10w40bmw": {
+  "weightG": 5000,
+  "sizeCm": null
+ },
+ "zaschitnye-kovriki-iz-kartona-240gr": {
+  "weightG": 5500,
+  "sizeCm": [
+   60,
+   40,
+   5
+  ]
+ },
+ "dimeksid-raskoksovka-dvigatelya": {
+  "weightG": 1000,
+  "sizeCm": [
+   20,
+   20,
+   20
+  ]
+ },
+ "totek-motornoe-tehnologicheskoe-maslo-sae-20w30": {
+  "weightG": 5000,
+  "sizeCm": [
+   25,
+   50,
+   25
+  ]
+ },
+ "raskoksovka-dvigatelya-reanimator-pro-450-ml": {
+  "weightG": 540,
+  "sizeCm": [
+   20,
+   20,
+   20
+  ]
+ },
+ "reanimator-compressor-raskoksovka-450-ml": {
+  "weightG": 500,
+  "sizeCm": [
+   15,
+   15,
+   20
+  ]
+ },
+ "lemon-wax-ekonomichnyi-zhidkii-vosk": {
+  "weightG": 6000,
+  "sizeCm": [
+   20,
+   20,
+   40
+  ]
+ },
+ "totek-ml-sae-10w30": {
+  "weightG": 5000,
+  "sizeCm": null
+ },
+ "hrce5w40": {
+  "weightG": 5000,
+  "sizeCm": null
+ },
+ "maslo-transmissionnoe-totek-avtomat-4-l": {
+  "weightG": 4000,
+  "sizeCm": [
+   11,
+   16,
+   26
+  ],
+  "unitsToConfirm": true
+ },
+ "motornoe-maslo-totek-astra-robot-hr-sae-5w30": {
+  "weightG": 5000,
+  "sizeCm": [
+   16,
+   11,
+   31
+  ]
+ },
+ "blacking-chernitel-reziny": {
+  "weightG": 1000,
+  "sizeCm": [
+   13,
+   10,
+   25
+  ],
+  "unitsToConfirm": true
+ },
+ "okhlazhdaiuschaya-zhidkost-totek-antifriz-g-12": {
+  "weightG": 5000,
+  "sizeCm": [
+   25,
+   25,
+   32
+  ]
+ },
+ "raskoksovka-dvigatelya-reanimator-pro-20sht": {
+  "weightG": 10800,
+  "sizeCm": null
+ },
+ "reanimator-compressor-raskoksovka-450-ml-1": {
+  "weightG": 11000,
+  "sizeCm": [
+   30,
+   30,
+   35
+  ]
+ },
+ "g9-terminator-aktivnaya-pena-1l": {
+  "weightG": 1000,
+  "sizeCm": [
+   10,
+   6,
+   24
+  ]
+ },
+ "raskoksovka-dvigatelya-greenol-compressor-platinum-450-ml": {
+  "weightG": 500,
+  "sizeCm": [
+   6,
+   6,
+   20
+  ]
+ },
+ "raskoksovka-dvigatelya-reanimator-5-l": {
+  "weightG": 5000,
+  "sizeCm": [
+   30,
+   20,
+   13
+  ]
+ }
+}
