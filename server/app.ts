@@ -5,10 +5,13 @@ import { hmacHex, signToken, verifyPassword, verifyToken } from '../src/core/aut
 import { applyPaymentEvent, createLead, createOrder, markPaidManually, retryPayment, setLeadStatus, setOrderStatus, type Store } from '../src/core/orders'
 import { ValidationError, type Order } from '../src/core/types'
 import { matchCity } from '../src/core/geo'
+import { approveAndShip, changeDelivery, setTrackNumber, testCarrier, type Carrier } from '../src/core/shipping'
 import { cities } from '../src/data/cities'
 
 export interface AppConfig {
   store: Store
+  /** служба доставки; по умолчанию тестовая заглушка */
+  carrier?: Carrier
   /** секрет подписи сессий */
   sessionSecret: string
   adminUser: string
@@ -36,7 +39,11 @@ function limiter(max: number, windowMs: number) {
   }
 }
 
-const pub = ({ history: _h, idempotencyKey: _k, utm: _u, ...rest }: Order) => rest
+const pub = ({ history: _h, idempotencyKey: _k, utm: _u, shipment, ...rest }: Order) => ({
+  ...rest,
+  delivery: { ...rest.delivery, newCost: undefined },
+  shipment: shipment && { ...shipment, by: '' },
+})
 const SESSION_COOKIE = 'gr_admin'
 
 export function createApp(cfg: AppConfig) {
@@ -148,6 +155,15 @@ export function createApp(cfg: AppConfig) {
     return c.json(await setOrderStatus(cfg.store, c.req.param('id'), status, c.get('user'), note))
   })
   admin.post('/orders/:id/mark-paid', async (c) => c.json(await markPaidManually(cfg.store, c.req.param('id'), c.get('user'), (await c.req.json()).reason ?? '')))
+  admin.post('/orders/:id/delivery', async (c) => {
+    const { provider, address } = await c.req.json()
+    return c.json(await changeDelivery(cfg.store, c.req.param('id'), String(provider ?? ''), String(address ?? ''), c.get('user')))
+  })
+  admin.post('/orders/:id/approve', async (c) => {
+    const { allowUnpaid, reason } = await c.req.json()
+    return c.json(await approveAndShip(cfg.store, c.req.param('id'), c.get('user'), cfg.carrier ?? testCarrier, { allowUnpaid: allowUnpaid === true, reason: String(reason ?? '') }))
+  })
+  admin.post('/orders/:id/track', async (c) => c.json(await setTrackNumber(cfg.store, c.req.param('id'), String((await c.req.json()).track ?? ''), c.get('user'))))
   admin.get('/leads', async (c) => c.json((await cfg.store.listLeads()).sort((a, b) => b.createdAt.localeCompare(a.createdAt))))
   admin.post('/leads/:id/status', async (c) => {
     const { status } = await c.req.json()

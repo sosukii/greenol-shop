@@ -14,6 +14,17 @@ export interface OrderItem {
 
 export interface HistoryEntry { at: string; by: string; action: string; note?: string }
 
+export interface Shipment {
+  provider: string
+  trackNumber: string
+  externalId?: string
+  /** true — тестовый перевозчик, в службу доставки ничего не отправлено */
+  test: boolean
+  pickup: boolean
+  createdAt: string
+  by: string
+}
+
 export interface Order {
   id: string
   number: string
@@ -21,7 +32,8 @@ export interface Order {
   updatedAt: string
   idempotencyKey: string
   customer: { name: string; phone: string; email?: string; comment?: string }
-  delivery: { provider: string; providerTitle: string; city: string; address: string; price: number; daysMin: number; daysMax: number; estimated: boolean }
+  delivery: { provider: string; providerTitle: string; city: string; address: string; price: number; daysMin: number; daysMax: number; estimated: boolean; newCost?: number }
+  shipment?: Shipment
   payment: { method: PaymentMethod; status: PaymentStatus; externalId?: string }
   items: OrderItem[]
   subtotal: number

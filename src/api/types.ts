@@ -21,6 +21,9 @@ export interface Api {
     getOrder(id: string): Promise<Order | null>
     setOrderStatus(id: string, status: OrderStatus, note?: string): Promise<Order>
     markPaid(id: string, reason: string): Promise<Order>
+    changeDelivery(id: string, provider: string, address: string): Promise<Order>
+    approve(id: string, opts: { allowUnpaid?: boolean; reason?: string }): Promise<Order>
+    setTrack(id: string, track: string): Promise<Order>
     listLeads(): Promise<Lead[]>
     setLeadStatus(id: string, status: LeadStatus): Promise<Lead>
   }

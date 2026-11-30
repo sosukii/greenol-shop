@@ -3,6 +3,7 @@
 import { demoAdmin } from '@/config/admin-demo'
 import { verifyPassword } from '@/core/auth'
 import { applyPaymentEvent, createLead, createOrder, markPaidManually, retryPayment, setLeadStatus, setOrderStatus, type Store } from '@/core/orders'
+import { approveAndShip, changeDelivery, setTrackNumber, testCarrier } from '@/core/shipping'
 import type { Lead, Order } from '@/core/types'
 import type { Api, PublicOrder } from './types'
 
@@ -68,6 +69,18 @@ export const localApi: Api = {
     async markPaid(id, reason) {
       requireAuth()
       return markPaidManually(store, id, 'admin', reason)
+    },
+    async changeDelivery(id, provider, address) {
+      requireAuth()
+      return changeDelivery(store, id, provider, address, 'admin')
+    },
+    async approve(id, opts) {
+      requireAuth()
+      return approveAndShip(store, id, 'admin', testCarrier, opts)
+    },
+    async setTrack(id, track) {
+      requireAuth()
+      return setTrackNumber(store, id, track, 'admin')
     },
     async listLeads() {
       requireAuth()

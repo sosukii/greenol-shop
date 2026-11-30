@@ -93,6 +93,7 @@ const classes = {
         <div v-for="i in order.items" :key="i.sku" :class="classes.line"><span>{{ i.title }}{{ i.label ? `, ${i.label}` : '' }} × {{ i.qty }}</span><span class="shrink-0">{{ formatPrice(i.price * i.qty) }}</span></div>
         <div :class="classes.line"><span>Товары</span><span>{{ formatPrice(order.subtotal) }}</span></div>
         <div :class="classes.line"><span>Доставка, {{ order.delivery.providerTitle }} (ориентировочно)</span><span>{{ formatPrice(order.delivery.price) }}</span></div>
+        <div v-if="order.shipment?.trackNumber" :class="classes.line"><span>Трек-номер{{ order.shipment.test ? ' (тестовый)' : '' }}</span><span class="break-all">{{ order.shipment.trackNumber }}</span></div>
         <div :class="classes.total"><span>Итого</span><span>{{ formatPrice(order.total) }}</span></div>
       </section>
       <section :class="classes.card" aria-labelledby="o-info">

@@ -5,6 +5,7 @@ import { api } from '@/api'
 import { ValidationError, type Order, type OrderStatus } from '@/core/types'
 import { formatDate, formatPrice } from '@/utils/format'
 import { UiAlert, UiBadge, UiButton, UiEmptyState, UiModal, UiSelect, UiSkeleton, UiTextarea } from '@/components/ui'
+import ShipmentCard from './ShipmentCard.vue'
 import { opts, orderStatusLabels, orderStatusTone, paymentMethodLabels, paymentStatusLabels, paymentStatusTone } from './labels'
 
 const route = useRoute()
@@ -23,6 +24,10 @@ async function load() {
   loading.value = false
 }
 onMounted(load)
+function onUpdated(o: Order) {
+  order.value = o
+  status.value = o.status
+}
 
 async function saveStatus() {
   if (!order.value || status.value === order.value.status) return
@@ -102,6 +107,8 @@ const classes = {
           <UiButton v-if="order.payment.status !== 'paid'" class="mt-3" variant="outline" size="sm" @click="payOpen = true">Отметить оплаченным вручную</UiButton>
         </section>
       </div>
+
+      <ShipmentCard :order="order" @updated="onUpdated" />
 
       <section :class="classes.card" aria-labelledby="od-status">
         <h2 id="od-status" :class="classes.h2">Статус заказа</h2>

@@ -150,3 +150,20 @@ describe('город по IP (/api/geo)', () => {
     expect(await (await geo()).json()).toEqual({ city: null })
   })
 })
+
+describe('админка: передача в доставку', () => {
+  it('без входа 401; после оплаты одобрение передаёт заказ; покупатель видит трек без служебных полей', async () => {
+    const created = await (await app.request('/api/orders', json(orderInput()))).json()
+    expect((await app.request(`/api/admin/orders/${created.id}/approve`, json({}))).status).toBe(401)
+    const { cookie } = await login()
+    const h = { Cookie: cookie }
+    expect((await app.request(`/api/admin/orders/${created.id}/approve`, json({}, h))).status).toBe(422) // не оплачен
+    await app.request(`/api/payments/sandbox/${created.id}/paid`, json({}))
+    const ok = await app.request(`/api/admin/orders/${created.id}/approve`, json({}, h))
+    expect((await ok.json()).shipment.test).toBe(true)
+    const pub = await (await app.request(`/api/orders/${created.id}`)).json()
+    expect(pub.shipment.trackNumber).toMatch(/^TEST-/)
+    expect(pub.shipment.by).toBe('')
+    expect(pub.history).toBeUndefined()
+  })
+})
