@@ -7,7 +7,7 @@ test.describe('витрина', () => {
     await page.goto('/')
     await expect(page.locator('h1')).toHaveCount(1)
     await expect(page.locator('h1')).toContainText('Greenol')
-    await page.getByRole('link', { name: 'Перейти в каталог' }).click()
+    await page.getByRole('link', { name: 'Перейти в каталог' }).first().click()
     await expect(page).toHaveURL(/\/catalog$/)
     await page.getByRole('banner').getByRole('link', { name: /Greenol/ }).click()
     await expect(page).toHaveURL(/\/$/)
@@ -319,4 +319,15 @@ test.describe('запоминание города и мягкий фокус', 
     expect(outline).toBe('none')
     expect(shadow).toBe('none')
   })
+})
+
+test('главная: над баннером четыре популярных реаниматора и кнопка в каталог', async ({ page }) => {
+  await page.goto('/')
+  const block = page.locator('section', { has: page.getByRole('heading', { name: 'Популярные' }) })
+  await expect(block.locator('article')).toHaveCount(4)
+  for (const title of await block.locator('article h3').allTextContents()) expect(title).toMatch(/еаниматор|eanimator/)
+  const [pop, hero] = [await block.boundingBox(), await page.getByRole('heading', { level: 1 }).boundingBox()]
+  expect(pop!.y).toBeLessThan(hero!.y)
+  await block.getByRole('link', { name: 'Перейти в каталог' }).click()
+  await expect(page).toHaveURL(/\/catalog$/)
 })

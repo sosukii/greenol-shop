@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import { site } from '@/config/site'
-import { brands, childCategories, hitProducts, newProducts, products, descendantIds } from '@/data/catalog'
+import { brands, childCategories, getProduct, newProducts, products, descendantIds } from '@/data/catalog'
 import { plural } from '@/utils/format'
 import { useSeo, websiteLd } from '@/composables/useSeo'
 import ProductGrid from '@/components/catalog/ProductGrid.vue'
@@ -18,10 +18,15 @@ const top = childCategories(null).map((c) => {
   const ids = descendantIds(c.id)
   return { ...c, count: products.filter((p) => p.categoryIds.some((x) => ids.includes(x))).length }
 })
-const hits = hitProducts().slice(0, 4)
-const fresh = newProducts().filter((p) => !hits.includes(p)).slice(0, 4)
+// Блок «Популярные» над баннером: четыре реаниматора, порядок задан вручную
+const popular = ['raskoksovka-dvigatelya-reanimator', 'raskoksovka-dvigatelya-reanimator-pro-450-ml', 'reanimator-compressor-raskoksovka-450-ml', 'raskoksovka-dvigatelya-reanimator-pro-20sht']
+  .map((slug) => getProduct(slug))
+  .filter((p) => p !== undefined)
+const fresh = newProducts().filter((p) => !popular.includes(p)).slice(0, 4)
 
 const classes = {
+  popular: 'mb-8',
+  popularAction: 'mt-5 flex justify-center',
   hero: 'mb-10 grid gap-6 rounded-3xl bg-gradient-to-br from-brand-700 to-brand-600 px-6 py-9 text-white sm:px-10 sm:py-12 lg:grid-cols-[1.4fr_1fr] lg:items-center',
   h1: 'mb-3 text-3xl font-extrabold leading-tight sm:text-4xl',
   lead: 'mb-6 max-w-xl text-brand-100',
@@ -44,6 +49,12 @@ const classes = {
 </script>
 
 <template>
+  <section :class="classes.popular" aria-labelledby="h-popular">
+    <div :class="classes.head"><h2 id="h-popular" :class="classes.h2">Популярные</h2></div>
+    <ProductGrid :products="popular" :priority-count="4" />
+    <div :class="classes.popularAction"><UiButton to="/catalog" size="lg">Перейти в каталог</UiButton></div>
+  </section>
+
   <section :class="classes.hero">
     <div>
       <h1 :class="classes.h1">Официальный интернет-магазин производителя Greenol</h1>
@@ -70,14 +81,6 @@ const classes = {
         </RouterLink>
       </li>
     </ul>
-  </section>
-
-  <section v-if="hits.length" :class="classes.section" aria-labelledby="h-hits">
-    <div :class="classes.head">
-      <h2 id="h-hits" :class="classes.h2">Хиты продаж</h2>
-      <RouterLink to="/catalog" :class="classes.more">Весь каталог</RouterLink>
-    </div>
-    <ProductGrid :products="hits" :priority-count="4" />
   </section>
 
   <section v-if="fresh.length" :class="classes.section" aria-labelledby="h-new">
