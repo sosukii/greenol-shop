@@ -26,6 +26,7 @@ jobs:
           BASE_PATH: /${{ github.event.repository.name }}/
           # Адрес бэкенда из Settings → Variables → API_URL. Пусто — локальный режим
           VITE_API_URL: ${{ vars.API_URL }}
+          VITE_YM_ID: ${{ vars.YM_ID }} # номер счётчика Яндекс Метрики; пусто — счётчик не подключается
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
