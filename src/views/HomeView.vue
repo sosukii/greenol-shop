@@ -49,6 +49,8 @@ const classes = {
 </script>
 
 <template>
+  <!-- h1 идёт первым в разметке: визуально его роль играет заголовок баннера ниже -->
+  <h1 class="sr-only">Официальный интернет-магазин производителя Greenol</h1>
   <section :class="classes.popular" aria-labelledby="h-popular">
     <div :class="classes.head"><h2 id="h-popular" :class="classes.h2">Популярные</h2></div>
     <ProductGrid :products="popular" :priority-count="4" />
@@ -57,7 +59,7 @@ const classes = {
 
   <section :class="classes.hero">
     <div>
-      <h1 :class="classes.h1">Официальный интернет-магазин производителя Greenol</h1>
+      <p :class="classes.h1" data-testid="hero-title">Официальный интернет-магазин производителя Greenol</p>
       <p :class="classes.lead">Автохимия, раскоксовка и промывки двигателя, моторные масла Тотек и защитные материалы для автосервиса. Дилерские продажи продукции Greenol по всей России.</p>
       <div :class="classes.actions">
         <UiButton to="/catalog" variant="secondary" size="lg">Перейти в каталог</UiButton>

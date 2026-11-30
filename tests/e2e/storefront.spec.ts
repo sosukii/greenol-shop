@@ -326,7 +326,7 @@ test('главная: над баннером четыре популярных 
   const block = page.locator('section', { has: page.getByRole('heading', { name: 'Популярные' }) })
   await expect(block.locator('article')).toHaveCount(4)
   for (const title of await block.locator('article h3').allTextContents()) expect(title).toMatch(/еаниматор|eanimator/)
-  const [pop, hero] = [await block.boundingBox(), await page.getByRole('heading', { level: 1 }).boundingBox()]
+  const [pop, hero] = [await block.boundingBox(), await page.getByTestId('hero-title').boundingBox()]
   expect(pop!.y).toBeLessThan(hero!.y)
   await block.getByRole('link', { name: 'Перейти в каталог' }).click()
   await expect(page).toHaveURL(/\/catalog$/)
