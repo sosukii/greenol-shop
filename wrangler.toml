@@ -11,6 +11,7 @@ ADMIN_USER = "admin"
 ALLOWED_ORIGINS = "https://sosukii.github.io"
 CROSS_SITE_COOKIES = "true"
 PAYMENT_MODE = "sandbox"
+ADMIN_URL = "https://sosukii.github.io/greenol-shop"
 
 [[d1_databases]]
 binding = "DB"
