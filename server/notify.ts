@@ -29,21 +29,27 @@ export function orderMessage(title: string, o: Order, adminUrl?: string) {
   ].filter(Boolean).join('\n')
 }
 
+/** Отправить текст во все чаты; возвращает, сколько чатов приняли */
+export async function sendTelegram(token: string, chatIds: string[], text: string, fetchFn: typeof fetch = fetch) {
+  const results = await Promise.all(chatIds.map(async (chat_id) => {
+    try {
+      const r = await fetchFn(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id, text }), signal: AbortSignal.timeout(8000),
+      })
+      if (!r.ok) console.error('[telegram] ответ', r.status)
+      return r.ok
+    } catch (e) {
+      // адрес запроса содержит токен — в лог пишем только тип ошибки
+      console.error('[telegram] не отправлено:', e instanceof Error ? e.name : 'error')
+      return false
+    }
+  }))
+  return results.filter(Boolean).length
+}
+
 export function telegramNotifier({ token, chatIds, adminUrl, fetchFn = fetch }: TelegramConfig): Notifier {
-  const send = async (text: string) => {
-    await Promise.all(chatIds.map(async (chat_id) => {
-      try {
-        const r = await fetchFn(`https://api.telegram.org/bot${token}/sendMessage`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id, text }), signal: AbortSignal.timeout(8000),
-        })
-        if (!r.ok) console.error('[telegram] ответ', r.status)
-      } catch (e) {
-        // адрес запроса содержит токен — в лог пишем только тип ошибки
-        console.error('[telegram] не отправлено:', e instanceof Error ? e.name : 'error')
-      }
-    }))
-  }
+  const send = async (text: string) => { await sendTelegram(token, chatIds, text, fetchFn) }
   return {
     orderCreated: (o) => send(orderMessage('Новый заказ', o, adminUrl)),
     orderPaid: (o) => send(orderMessage('Оплачен заказ', o, adminUrl)),

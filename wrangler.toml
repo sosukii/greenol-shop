@@ -12,6 +12,11 @@ ALLOWED_ORIGINS = "https://sosukii.github.io"
 CROSS_SITE_COOKIES = "true"
 PAYMENT_MODE = "sandbox"
 ADMIN_URL = "https://sosukii.github.io/greenol-shop"
+# сервер, до Telegram от которого не достать: забираем его уведомления (секрет RELAY_SECRET)
+RELAY_SOURCE = "https://90.156.128.218.sslip.io"
+
+[triggers]
+crons = ["* * * * *"]
 
 [[d1_databases]]
 binding = "DB"

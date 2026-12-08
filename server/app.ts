@@ -5,6 +5,7 @@ import { hmacHex, signToken, verifyPassword, verifyToken } from '../src/core/aut
 import { applyPaymentEvent, createLead, createOrder, markPaidManually, retryPayment, setLeadStatus, setOrderStatus, type Store } from '../src/core/orders'
 import { ValidationError, type Order } from '../src/core/types'
 import type { Notifier } from './notify'
+import type { Outbox } from './outbox'
 import { matchCity } from '../src/core/geo'
 import { approveAndShip, changeDelivery, setTrackNumber, testCarrier, type Carrier } from '../src/core/shipping'
 import { cities } from '../src/data/cities'
@@ -15,6 +16,8 @@ export interface AppConfig {
   carrier?: Carrier
   /** уведомления менеджерам; не задано — выключены */
   notifier?: Notifier
+  /** очередь уведомлений, которую забирает внешний пересыльщик */
+  relay?: { outbox: Outbox; secret: string }
   /** секрет подписи сессий */
   sessionSecret: string
   adminUser: string
@@ -95,6 +98,24 @@ export function createApp(cfg: AppConfig) {
   app.get('/api/geo', (c) => {
     const cf = (c.req.raw as unknown as { cf?: { city?: string; country?: string } }).cf
     return c.json({ city: cf?.country === 'RU' ? matchCity(cf.city, cities) : null })
+  })
+
+  // ---- Очередь уведомлений (только для пересыльщика с секретом) ----
+  const relayAllowed = async (c: Context) => {
+    if (!cfg.relay) return false
+    // сравниваем подписи, а не сами строки: время ответа не подсказывает секрет
+    const given = c.req.header('authorization') ?? ''
+    return (await hmacHex(cfg.relay.secret, given)) === (await hmacHex(cfg.relay.secret, `Bearer ${cfg.relay.secret}`))
+  }
+  app.get('/api/relay/pending', async (c) => {
+    if (!(await relayAllowed(c))) return c.json({ error: 'unauthorized' }, 401)
+    return c.json({ messages: cfg.relay!.outbox.pending() })
+  })
+  app.post('/api/relay/ack', async (c) => {
+    if (!(await relayAllowed(c))) return c.json({ error: 'unauthorized' }, 401)
+    const { ids } = await c.req.json()
+    cfg.relay!.outbox.ack(Array.isArray(ids) ? ids.filter((i) => Number.isInteger(i)) : [])
+    return c.body(null, 204)
   })
 
   // ---- Публичные ----

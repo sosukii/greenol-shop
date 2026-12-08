@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server'
 import { createApp } from './app'
 import { sqliteStore } from './sqliteStore'
 import { notifierFromEnv } from './notify'
+import { outboxNotifier, sqliteOutbox } from './outbox'
 
 const need = (k: string) => {
   const v = process.env[k]
@@ -11,10 +12,14 @@ const need = (k: string) => {
 }
 
 if (process.argv[1]?.endsWith('server/index.ts')) {
+  const dataFile = process.env.DATA_FILE ?? './server/data/shop.db'
+  // RELAY_SECRET задан — до Telegram отсюда не достать, уведомления забирает пересыльщик
+  const relay = process.env.RELAY_SECRET ? { outbox: sqliteOutbox(dataFile), secret: process.env.RELAY_SECRET } : undefined
   const app = createApp({
-    store: sqliteStore(process.env.DATA_FILE ?? './server/data/shop.db'),
+    store: sqliteStore(dataFile),
+    relay,
     sessionSecret: need('SESSION_SECRET'),
-    notifier: notifierFromEnv(process.env),
+    notifier: relay ? outboxNotifier(relay.outbox, process.env.ADMIN_URL) : notifierFromEnv(process.env),
     adminUser: need('ADMIN_USER'),
     adminHash: need('ADMIN_PASSWORD_HASH'),
     webhookSecret: need('PAYMENT_WEBHOOK_SECRET'),

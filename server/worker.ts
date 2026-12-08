@@ -3,6 +3,7 @@
 import { createApp } from './app'
 import { d1Store, type D1Like } from './d1Store'
 import { notifierFromEnv } from './notify'
+import { relayOnce } from './relay'
 
 interface Env {
   DB: D1Like
@@ -16,11 +17,20 @@ interface Env {
   TELEGRAM_BOT_TOKEN?: string
   TELEGRAM_CHAT_IDS?: string
   ADMIN_URL?: string
+  /** сервер магазина, у которого забираем уведомления, и секрет к его очереди */
+  RELAY_SOURCE?: string
+  RELAY_SECRET?: string
 }
 
 let cached: ReturnType<typeof createApp> | undefined
 
 export default {
+  // по расписанию из wrangler.toml
+  async scheduled(_event: unknown, env: Env) {
+    const chatIds = (env.TELEGRAM_CHAT_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+    if (!env.RELAY_SOURCE || !env.RELAY_SECRET || !env.TELEGRAM_BOT_TOKEN || !chatIds.length) return
+    await relayOnce({ source: env.RELAY_SOURCE, secret: env.RELAY_SECRET, token: env.TELEGRAM_BOT_TOKEN, chatIds })
+  },
   fetch(request: Request, env: Env, ctx: unknown) {
     cached ??= createApp({
       store: d1Store(env.DB),

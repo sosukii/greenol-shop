@@ -5,7 +5,9 @@
 
 Тестовый адрес: `https://90.156.128.218.sslip.io`. Он закрыт от поисковиков; при запуске на боевом домене добавьте в `deploy/.env` строку `ROBOTS_TAG=all`.
 
-**Telegram с этого сервера недоступен** (таймаут до `api.telegram.org`), поэтому уведомления на VPS выключены.
+**Telegram с этого сервера недоступен** (таймаут до `api.telegram.org`). Уведомления идут так: сервер складывает их в очередь,
+а Worker `greenol-api` раз в минуту забирает (`/api/relay/pending`) и отправляет в Telegram. Общий секрет `RELAY_SECRET` лежит
+в `deploy/.env` и в секретах Cloudflare; токен бота есть только на Cloudflare. Чаты меняются секретом `TELEGRAM_CHAT_IDS`.
 
 ## Один раз на сервере (Debian 13)
 1. `apt-get install curl rsync cron docker.io docker-compose docker-buildx`.
@@ -35,4 +37,3 @@ Actions → «Deploy to VPS (manual)» → Run workflow. Порядок: тес�
 ## Что не переносится само
 - Заказы из Cloudflare D1 (там пока только тестовые).
 - Определение города по IP: оно работает на данных Cloudflare, на VPS поле останется пустым.
-- Уведомления в Telegram: нужен другой путь доставки.
