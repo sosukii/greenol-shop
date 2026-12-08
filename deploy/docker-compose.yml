@@ -27,6 +27,8 @@ services:
       - "443:443"
     environment:
       SITE_HOST: ${SITE_HOST:?задайте SITE_HOST, например 1.2.3.4.sslip.io}
+      # пока не запуск, по умолчанию закрыто от поиска; при запуске на боевом домене задайте ROBOTS_TAG=all
+      ROBOTS_TAG: ${ROBOTS_TAG:-noindex, nofollow}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ../dist:/srv/site:ro
