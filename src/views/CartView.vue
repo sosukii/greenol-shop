@@ -64,7 +64,7 @@ const classes = {
     </ul>
     <aside :class="classes.summary" aria-label="Итого">
       <div :class="classes.line"><span>{{ cart.count }} {{ plural(cart.count, 'товар', 'товара', 'товаров') }}</span><span>{{ formatPrice(cart.subtotal) }}</span></div>
-      <div :class="classes.delivery"><DeliveryEstimate :count="cart.count" label="Город доставки" /></div>
+      <div :class="classes.delivery"><DeliveryEstimate :items="cart.items" label="Город доставки" /></div>
       <div :class="classes.total"><span>Итого</span><span>{{ formatPrice(cart.subtotal) }}</span></div>
       <UiButton to="/checkout" size="lg" block>Оформить заказ</UiButton>
     </aside>

@@ -4,6 +4,7 @@ import { createApp } from './app'
 import { d1Store, type D1Like } from './d1Store'
 import { notifierFromEnv } from './notify'
 import { relayOnce } from './relay'
+import { cdekQuoter, createCdekClient } from './cdek'
 
 interface Env {
   DB: D1Like
@@ -20,6 +21,9 @@ interface Env {
   /** сервер магазина, у которого забираем уведомления, и секрет к его очереди */
   RELAY_SOURCE?: string
   RELAY_SECRET?: string
+  CDEK_ACCOUNT?: string
+  CDEK_SECURE?: string
+  CDEK_FROM_CITY?: string
 }
 
 let cached: ReturnType<typeof createApp> | undefined
@@ -32,8 +36,11 @@ export default {
     await relayOnce({ source: env.RELAY_SOURCE, secret: env.RELAY_SECRET, token: env.TELEGRAM_BOT_TOKEN, chatIds })
   },
   fetch(request: Request, env: Env, ctx: unknown) {
+    const cdek = env.CDEK_ACCOUNT && env.CDEK_SECURE ? createCdekClient({ account: env.CDEK_ACCOUNT, secure: env.CDEK_SECURE, fromCity: env.CDEK_FROM_CITY }) : undefined
     cached ??= createApp({
       store: d1Store(env.DB),
+      cdek,
+      quoter: cdek && cdekQuoter(cdek),
       notifier: notifierFromEnv(env),
       sessionSecret: env.SESSION_SECRET,
       adminUser: env.ADMIN_USER ?? 'admin',

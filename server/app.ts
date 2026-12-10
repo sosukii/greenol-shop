@@ -9,11 +9,18 @@ import type { Outbox } from './outbox'
 import { matchCity } from '../src/core/geo'
 import { approveAndShip, changeDelivery, setTrackNumber, testCarrier, type Carrier } from '../src/core/shipping'
 import { cities } from '../src/data/cities'
+import type { DeliveryQuoter } from '../src/core/delivery'
+import { quoteAll } from '../src/core/quote'
+import type { CdekClient } from './cdek'
 
 export interface AppConfig {
   store: Store
   /** служба доставки; по умолчанию тестовая заглушка */
   carrier?: Carrier
+  /** расчёт доставки у служб (СДЭК); не задан — запасная таблица */
+  quoter?: DeliveryQuoter
+  /** клиент СДЭК для списка пунктов выдачи */
+  cdek?: CdekClient
   /** уведомления менеджерам; не задано — выключены */
   notifier?: Notifier
   /** очередь уведомлений, которую забирает внешний пересыльщик */
@@ -47,7 +54,8 @@ function limiter(max: number, windowMs: number) {
 
 const pub = ({ history: _h, idempotencyKey: _k, utm: _u, shipment, ...rest }: Order) => ({
   ...rest,
-  delivery: { ...rest.delivery, newCost: undefined },
+  // тариф службы без наценки покупателю не показываем
+  delivery: { ...rest.delivery, newCost: undefined, carrierCost: undefined },
   shipment: shipment && { ...shipment, by: '' },
 })
 const SESSION_COOKIE = 'gr_admin'
@@ -69,6 +77,7 @@ export function createApp(cfg: AppConfig) {
   const app = new Hono()
   const loginLimit = limiter(5, 15 * 60_000)
   const writeLimit = limiter(20, 60_000)
+  const quoteLimit = limiter(60, 60_000)
   const ip = (c: Context) => c.req.header('x-forwarded-for')?.split(',')[0].trim() ?? 'local'
 
   app.use('/api/*', cors({ origin: cfg.allowedOrigins, credentials: true, allowHeaders: ['Content-Type', 'X-Signature'] }))
@@ -119,11 +128,28 @@ export function createApp(cfg: AppConfig) {
   })
 
   // ---- Публичные ----
+  // Расчёт доставки: сервер сам берёт цены и вес из каталога, наружу отдаёт только итоговую цену
+  app.post('/api/delivery/quote', async (c) => {
+    if (!quoteLimit(ip(c))) return c.json({ error: 'rate-limited' }, 429)
+    const { city, items } = await c.req.json()
+    const options = await quoteAll(Array.isArray(items) ? items.slice(0, 50) : [], String(city ?? '').slice(0, 100), cfg.quoter)
+    return c.json({ options })
+  })
+  // Пункты выдачи СДЭК в городе (для выбора на оформлении)
+  app.get('/api/delivery/pvz', async (c) => {
+    if (!quoteLimit(ip(c))) return c.json({ error: 'rate-limited' }, 429)
+    const city = (c.req.query('city') ?? '').slice(0, 100)
+    if (!cfg.cdek || !city.trim()) return c.json({ points: [] })
+    try {
+      const code = await cfg.cdek.cityCode(city)
+      return c.json({ points: code ? await cfg.cdek.pickupPoints(code) : [] })
+    } catch { return c.json({ points: [] }) }
+  })
   app.post('/api/orders', async (c) => {
     if (!writeLimit(ip(c))) return c.json({ error: 'rate-limited' }, 429)
     const body = await c.req.json()
     const repeat = (await cfg.store.listOrders()).some((o) => o.idempotencyKey === body?.idempotencyKey)
-    const order = await createOrder(cfg.store, body)
+    const order = await createOrder(cfg.store, body, new Date(), cfg.quoter)
     if (!repeat) background(c, cfg.notifier?.orderCreated(order))
     return c.json(pub(order), 201)
   })
@@ -198,7 +224,7 @@ export function createApp(cfg: AppConfig) {
   admin.post('/orders/:id/mark-paid', async (c) => c.json(await markPaidManually(cfg.store, c.req.param('id'), c.get('user'), (await c.req.json()).reason ?? '')))
   admin.post('/orders/:id/delivery', async (c) => {
     const { provider, address } = await c.req.json()
-    return c.json(await changeDelivery(cfg.store, c.req.param('id'), String(provider ?? ''), String(address ?? ''), c.get('user')))
+    return c.json(await changeDelivery(cfg.store, c.req.param('id'), String(provider ?? ''), String(address ?? ''), c.get('user'), cfg.quoter))
   })
   admin.post('/orders/:id/approve', async (c) => {
     const { allowUnpaid, reason } = await c.req.json()

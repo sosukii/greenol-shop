@@ -32,7 +32,9 @@ export interface Order {
   updatedAt: string
   idempotencyKey: string
   customer: { name: string; phone: string; email?: string; comment?: string }
-  delivery: { provider: string; providerTitle: string; city: string; address: string; price: number; daysMin: number; daysMax: number; estimated: boolean; newCost?: number }
+  delivery: { provider: string; providerTitle: string; city: string; address: string; price: number; daysMin: number; daysMax: number; estimated: boolean; newCost?: number
+    /** тариф службы доставки без наценки; только для админки, покупателю не отдаётся */
+    carrierCost?: number }
   shipment?: Shipment
   payment: { method: PaymentMethod; status: PaymentStatus; externalId?: string }
   items: OrderItem[]

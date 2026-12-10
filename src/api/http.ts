@@ -26,6 +26,10 @@ export function createHttpApi(base: string): Api {
     geoCity: async () => {
       try { return (await req<{ city: string | null }>('/api/geo'))?.city ?? null } catch { return null }
     },
+    quoteDelivery: async (city, items) => (await post<{ options: never[] }>('/api/delivery/quote', { city, items })).options,
+    pickupPoints: async (city) => {
+      try { return (await req<{ points: never[] }>(`/api/delivery/pvz?city=${encodeURIComponent(city)}`))?.points ?? [] } catch { return [] }
+    },
     admin: {
       login: async (user, password) => {
         try {

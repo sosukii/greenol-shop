@@ -1,6 +1,7 @@
 import { getOfferBySku } from '@/data/catalog'
 import { PICKUP_ADDRESS, isPickup, paymentMethods } from '@/config/site'
-import { estimateDelivery } from './delivery'
+import { estimateDelivery, withMarkup, type DeliveryEstimate, type DeliveryQuoter } from './delivery'
+import { buildParcel } from './parcel'
 import { ValidationError, type CreateLeadInput, type CreateOrderInput, type Lead, type LeadStatus, type Order, type OrderStatus, type PaymentStatus } from './types'
 import { clean, normalizePhone, validateEmail, validatePhone, validateRequired } from './validation'
 
@@ -36,7 +37,7 @@ function validateOrder(i: CreateOrderInput) {
  * и тарифов, значения от клиента игнорируются. Повторный вызов с тем же idempotencyKey
  * возвращает уже созданный заказ (защита от двойных кликов и повторной отправки).
  */
-export async function createOrder(store: Store, input: CreateOrderInput, now = new Date()): Promise<Order> {
+export async function createOrder(store: Store, input: CreateOrderInput, now = new Date(), quoter?: DeliveryQuoter): Promise<Order> {
   validateOrder(input)
   const orders = await store.listOrders()
   const existing = orders.find((o) => o.idempotencyKey === input.idempotencyKey)
@@ -48,17 +49,27 @@ export async function createOrder(store: Store, input: CreateOrderInput, now = n
     if (!(qty >= 1 && qty <= MAX_QTY)) throw new ValidationError({ items: 'Некорректное количество' })
     merged.set(it.sku, Math.min(MAX_QTY, (merged.get(it.sku) ?? 0) + qty))
   }
+  const slugs: { slug: string; qty: number }[] = []
   const items = [...merged].map(([sku, qty]) => {
     const found = getOfferBySku(sku)
     if (!found || found.offer.price <= 0) throw new ValidationError({ items: `Товар ${sku} недоступен для заказа` })
+    slugs.push({ slug: found.product.slug, qty })
     return { sku, productId: found.product.id, title: found.product.title, label: found.offer.label, price: found.offer.price, qty }
   })
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0)
-  let est
+  let est: DeliveryEstimate
   try {
     est = estimateDelivery(input.delivery.provider, input.delivery.city, items.reduce((s, i) => s + i.qty, 0))
   } catch {
     throw new ValidationError({ provider: 'Выберите способ доставки' })
+  }
+  // реальный тариф службы доставки (с наценкой); при недоступности расчёта остаётся запасная таблица
+  let carrierCost: number | undefined
+  if (quoter && !isPickup(est.provider)) {
+    try {
+      const q = await quoter.quote(est.provider, input.delivery.city, buildParcel(slugs))
+      if (q) { carrierCost = q.carrierCost; est = { ...est, price: withMarkup(q.carrierCost), daysMin: q.daysMin, daysMax: q.daysMax, estimated: false } }
+    } catch { console.error('[delivery] расчёт недоступен, использована запасная таблица') }
   }
   const method = input.paymentMethod
   const iso = now.toISOString()
@@ -75,7 +86,7 @@ export async function createOrder(store: Store, input: CreateOrderInput, now = n
       comment: clean(input.customer.comment, 500) || undefined,
     },
     delivery: { provider: est.provider, providerTitle: est.providerTitle, // для самовывоза адрес задаёт сервер
-      city: isPickup(est.provider) ? 'Москва' : clean(input.delivery.city, 100), address: isPickup(est.provider) ? PICKUP_ADDRESS : clean(input.delivery.address, 250), price: est.price, daysMin: est.daysMin, daysMax: est.daysMax, estimated: true },
+      city: isPickup(est.provider) ? 'Москва' : clean(input.delivery.city, 100), address: isPickup(est.provider) ? PICKUP_ADDRESS : clean(input.delivery.address, 250), price: est.price, daysMin: est.daysMin, daysMax: est.daysMax, estimated: est.estimated, ...(carrierCost !== undefined && { carrierCost }) },
     payment: { method, status: method === 'card' ? 'pending' : 'unpaid' },
     items,
     subtotal,

@@ -4,6 +4,7 @@ import { createApp } from './app'
 import { sqliteStore } from './sqliteStore'
 import { notifierFromEnv } from './notify'
 import { outboxNotifier, sqliteOutbox } from './outbox'
+import { cdekQuoter, createCdekClient } from './cdek'
 
 const need = (k: string) => {
   const v = process.env[k]
@@ -15,8 +16,13 @@ if (process.argv[1]?.endsWith('server/index.ts')) {
   const dataFile = process.env.DATA_FILE ?? './server/data/shop.db'
   // RELAY_SECRET задан — до Telegram отсюда не достать, уведомления забирает пересыльщик
   const relay = process.env.RELAY_SECRET ? { outbox: sqliteOutbox(dataFile), secret: process.env.RELAY_SECRET } : undefined
+  const cdek = process.env.CDEK_ACCOUNT && process.env.CDEK_SECURE
+    ? createCdekClient({ account: process.env.CDEK_ACCOUNT, secure: process.env.CDEK_SECURE, fromCity: process.env.CDEK_FROM_CITY })
+    : undefined
   const app = createApp({
     store: sqliteStore(dataFile),
+    cdek,
+    quoter: cdek && cdekQuoter(cdek),
     relay,
     sessionSecret: need('SESSION_SECRET'),
     notifier: relay ? outboxNotifier(relay.outbox, process.env.ADMIN_URL) : notifierFromEnv(process.env),

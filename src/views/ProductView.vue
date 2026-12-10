@@ -21,6 +21,7 @@ const product = computed(() => getProduct(route.params.slug as string))
 
 const offerSku = ref('')
 const qty = ref(1)
+const estimateItems = computed(() => (offerSku.value ? [{ sku: offerSku.value, qty: qty.value }] : []))
 const imgIndex = ref(0)
 const zoom = ref(false)
 const added = ref(false)
@@ -174,7 +175,7 @@ const classes = {
             <UiIcon :name="offer.inStock ? 'check' : 'truck'" :size="18" :class="[classes.availIcon, offer.inStock ? 'text-emerald-600' : 'text-slate-500']" />
             <span><span class="font-medium">{{ availabilityLabel(offer) }}</span><span v-if="!offer.inStock" class="text-slate-500"> — срок поставки уточнит менеджер</span></span>
           </p>
-          <DeliveryEstimate :count="qty" class="mt-3" />
+          <DeliveryEstimate :items="estimateItems" class="mt-3" />
           <p :class="classes.payRow">Оплата картой онлайн, наличными при получении или по счёту. Условия возврата уточняйте у менеджера. <RouterLink to="/delivery" class="text-brand-700 underline">Подробнее</RouterLink></p>
         </section>
         <section :class="classes.box" aria-labelledby="p-specs">

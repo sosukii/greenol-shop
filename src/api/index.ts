@@ -5,4 +5,4 @@ import type { Api } from './types'
 
 /** Единая точка доступа к бэкенду: локальный режим или HTTP (VITE_API_URL) */
 export const api: Api = site.apiUrl ? createHttpApi(site.apiUrl) : localApi
-export type { Api, PublicOrder, PaymentOutcome } from './types'
+export type { Api, PublicOrder, PaymentOutcome, PickupPoint } from './types'

@@ -2,6 +2,7 @@
 // (общее ядро src/core). Подходит для демонстрации на статическом хостинге.
 import { demoAdmin } from '@/config/admin-demo'
 import { verifyPassword } from '@/core/auth'
+import { quoteAll } from '@/core/quote'
 import { applyPaymentEvent, createLead, createOrder, markPaidManually, retryPayment, setLeadStatus, setOrderStatus, type Store } from '@/core/orders'
 import { approveAndShip, changeDelivery, setTrackNumber, testCarrier } from '@/core/shipping'
 import type { Lead, Order } from '@/core/types'
@@ -36,6 +37,8 @@ const find = async (id: string) => (await store.listOrders()).find((o) => o.id =
 export const localApi: Api = {
   mode: 'local',
   geoCity: async () => null, // без сервера город определить нечем
+  quoteDelivery: (city, items) => quoteAll(items, city),
+  pickupPoints: async () => [],
   createOrder: async (i) => pub(await createOrder(store, i)),
   getOrder: async (id) => {
     const o = await find(id)

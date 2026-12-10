@@ -9,6 +9,11 @@
 а Worker `greenol-api` раз в минуту забирает (`/api/relay/pending`) и отправляет в Telegram. Общий секрет `RELAY_SECRET` лежит
 в `deploy/.env` и в секретах Cloudflare; токен бота есть только на Cloudflare. Чаты меняются секретом `TELEGRAM_CHAT_IDS`.
 
+## Доставка СДЭК
+Цена доставки считается на сервере по API СДЭК (`server/cdek.ts`): тариф × 1,1, округление вверх (наценка нигде не показывается покупателю).
+Нужны `CDEK_ACCOUNT` и `CDEK_SECURE` в `deploy/.env`, а для Cloudflare Worker: `wrangler secret put CDEK_ACCOUNT` и `CDEK_SECURE`.
+Склад отправки: `CDEK_FROM_CITY` (по умолчанию Москва). Если СДЭК не отвечает, берётся запасная таблица, цена помечается «ориентировочно».
+
 ## Один раз на сервере (Debian 13)
 1. `apt-get install curl rsync cron docker.io docker-compose docker-buildx`.
 2. Добавить публичный SSH-ключ для выката в `~/.ssh/authorized_keys`.

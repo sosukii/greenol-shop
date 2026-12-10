@@ -1,4 +1,5 @@
 import { deliveryProviders } from '@/config/site'
+import type { Parcel } from './parcel'
 
 export interface DeliveryEstimate {
   provider: string
@@ -6,8 +7,8 @@ export interface DeliveryEstimate {
   price: number
   daysMin: number
   daysMax: number
-  /** true — стоимость ориентировочная, окончательную подтверждает менеджер */
-  estimated: true
+  /** true — стоимость ориентировочная (запасная таблица), окончательную подтверждает менеджер */
+  estimated: boolean
 }
 
 /**
@@ -19,4 +20,18 @@ export function estimateDelivery(providerId: string, city: string, itemsCount: n
   if (!p) throw new Error('unknown-provider')
   if (!city.trim() && !p.pickup) throw new Error('city-required')
   return { provider: p.id, providerTitle: p.title, price: p.base + p.perItem * Math.max(0, itemsCount - 1), daysMin: p.daysMin, daysMax: p.daysMax, estimated: true }
+}
+
+/**
+ * Наценка на доставку: тариф службы + 10% на издержки (служба часто пересчитывает цену вверх уже в пути).
+ * Покупатель видит только итог. Целочисленная арифметика, чтобы 300 × 1,1 не превратилось в 330,0000…1 и 331.
+ */
+export const withMarkup = (carrierCost: number) => Math.ceil(Math.round(carrierCost * 110) / 100)
+
+/** Ответ службы доставки по одной посылке */
+export interface Quote { carrierCost: number; daysMin: number; daysMax: number }
+
+/** Расчёт у реальной службы. null — способ не обслуживается или расчёт невозможен (тогда запасная таблица) */
+export interface DeliveryQuoter {
+  quote(provider: string, city: string, parcel: Parcel): Promise<Quote | null>
 }

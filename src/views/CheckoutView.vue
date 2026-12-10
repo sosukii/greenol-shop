@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, toRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@/api'
-import { estimateDelivery } from '@/core/delivery'
+import { useDeliveryQuote } from '@/composables/useDeliveryQuote'
+import type { PickupPoint } from '@/api'
 import { ValidationError, type PaymentMethod } from '@/core/types'
 import { validateEmail, validatePhone, validateRequired } from '@/core/validation'
 import { PICKUP_ADDRESS, deliveryProviders, isPickup, paymentMethods } from '@/config/site'
@@ -38,12 +39,29 @@ watch(() => form.city, (v) => { place.city = v })
 watch(() => place.city, (v) => { if (!form.city) form.city = v }) // город определился по IP уже после открытия страницы
 watch(() => form.provider, (p) => track('select_delivery', { provider: p }))
 
-const estimates = computed(() =>
-  deliveryProviders.map((p) => {
-    try { return { ...p, est: form.city.trim() || p.pickup ? estimateDelivery(p.id, form.city, cart.count) : null } } catch { return { ...p, est: null } }
-  }),
-)
+const { options: quoted, loading: quoting, find: findQuote } = useDeliveryQuote(toRef(form, 'city'), computed(() => cart.items.map((i) => ({ sku: i.sku, qty: i.qty }))))
+const estimates = computed(() => deliveryProviders.map((p) => ({ ...p, est: findQuote(p.id) })))
 const delivery = computed(() => estimates.value.find((e) => e.id === form.provider)?.est ?? null)
+const anyEstimated = computed(() => quoted.value.some((o) => o.estimated))
+
+// пункты выдачи СДЭК: список подгружается по городу, адрес заполняется выбором
+const points = ref<PickupPoint[]>([])
+const pointCode = ref('')
+const needsPoint = computed(() => ['cdek', 'cdek-express'].includes(form.provider) && points.value.length > 0)
+let pointsSeq = 0
+watch(() => form.city, (c) => {
+  const my = ++pointsSeq
+  points.value = []
+  pointCode.value = ''
+  if (c.trim().length < 2) return
+  setTimeout(async () => { if (my === pointsSeq) { const r = await api.pickupPoints(c.trim()); if (my === pointsSeq) points.value = r } }, 500)
+})
+watch(pointCode, (code) => {
+  const p = points.value.find((x) => x.code === code)
+  form.address = p ? `${p.code}: ${p.address}` : ''
+  if (p) errors.address = ''
+})
+watch(() => form.provider, () => { if (!needsPoint.value) pointCode.value = '' })
 const pickup = computed(() => isPickup(form.provider))
 const total = computed(() => cart.subtotal + (delivery.value?.price ?? 0))
 
@@ -133,19 +151,28 @@ const classes = {
         <p v-if="pickup" class="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">Заберите заказ по адресу: {{ PICKUP_ADDRESS }}. О готовности сообщит менеджер.</p>
         <div v-else :class="classes.grid2">
           <UiCityInput v-model="form.city" label="Город" placeholder="Например, Казань" :recent="place.recent" @commit="place.remember" :error="errors.city" @focusout="check('city')" />
-          <UiInput v-model="form.address" label="Адрес или пункт выдачи" autocomplete="street-address" :error="errors.address" @focusout="check('address')" />
+          <label v-if="needsPoint" class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium text-slate-700">Пункт выдачи</span>
+            <select v-model="pointCode" class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" :aria-invalid="!!errors.address">
+              <option value="" disabled>Выберите пункт выдачи</option>
+              <option v-for="p in points" :key="p.code" :value="p.code">{{ p.address }}</option>
+            </select>
+            <span v-if="errors.address" role="alert" class="text-sm text-red-600">{{ errors.address }}</span>
+          </label>
+          <UiInput v-else v-model="form.address" label="Адрес или пункт выдачи" autocomplete="street-address" :error="errors.address" @focusout="check('address')" />
         </div>
         <fieldset class="flex flex-col gap-2">
           <legend class="mb-2 text-sm font-medium text-slate-700">Служба доставки</legend>
           <label v-for="e in estimates" :key="e.id" :class="classes.radio">
             <input v-model="form.provider" type="radio" name="provider" :value="e.id" :class="classes.radioBox" />
             <span class="flex-1">
-              <span :class="classes.radioTitle"><span>{{ e.title }}</span><span v-if="e.est">{{ formatPrice(e.est.price) }}</span></span>
-              <span :class="classes.radioSub">{{ e.est ? `${e.est.daysMin}–${e.est.daysMax} дн. · ориентировочно` : 'Укажите город — рассчитаем стоимость' }}</span>
+              <span :class="classes.radioTitle"><span>{{ e.title }}</span><span v-if="e.est">{{ e.est.estimated ? '≈ ' : '' }}{{ formatPrice(e.est.price) }}</span></span>
+              <span :class="classes.radioSub">{{ e.est ? `${e.est.daysMin}–${e.est.daysMax} дн.${e.est.estimated ? ' · ориентировочно' : ''}` : 'Укажите город — рассчитаем стоимость' }}</span>
             </span>
           </label>
         </fieldset>
-        <p class="text-sm text-slate-500">Стоимость и срок доставки ориентировочные. Окончательный расчёт подтвердит менеджер после оформления заказа.</p>
+        <p v-if="quoting" class="text-sm text-slate-500" aria-live="polite">Считаем стоимость доставки…</p>
+        <p v-else-if="anyEstimated" class="text-sm text-slate-500">Для части способов стоимость ориентировочная: окончательный расчёт подтвердит менеджер после оформления заказа.</p>
       </section>
 
       <section :class="classes.card" aria-labelledby="c-pay">
@@ -169,7 +196,7 @@ const classes = {
         </li>
       </ul>
       <div :class="[classes.line, 'border-t border-slate-100 pt-3']"><span>{{ cart.count }} {{ plural(cart.count, 'товар', 'товара', 'товаров') }}</span><span>{{ formatPrice(cart.subtotal) }}</span></div>
-      <div :class="classes.line"><span>Доставка (ориентировочно)</span><span v-if="delivery">{{ formatPrice(delivery.price) }}</span><span v-else class="text-slate-500">укажите город</span></div>
+      <div :class="classes.line"><span>Доставка{{ delivery?.estimated ? ' (ориентировочно)' : '' }}</span><span v-if="delivery">{{ formatPrice(delivery.price) }}</span><span v-else class="text-slate-500">укажите город</span></div>
       <div :class="classes.total"><span>Итого</span><span>{{ formatPrice(total) }}</span></div>
       <UiCheckbox v-model="form.consent" :error="errors.consent">Согласен на обработку персональных данных для оформления и доставки заказа</UiCheckbox>
       <UiButton type="submit" size="lg" block :loading="submitting">{{ form.payment === 'card' ? 'Оплатить' : 'Оформить заказ' }}</UiButton>

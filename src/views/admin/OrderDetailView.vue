@@ -78,7 +78,8 @@ const classes = {
           <span class="shrink-0 font-semibold">{{ formatPrice(i.price * i.qty) }}</span>
         </div>
         <div :class="classes.line"><span>Товары</span><span>{{ formatPrice(order.subtotal) }}</span></div>
-        <div :class="classes.line"><span>Доставка, {{ order.delivery.providerTitle }}{{ order.delivery.estimated ? ' (ориентировочно)' : '' }}</span><span>{{ formatPrice(order.delivery.price) }}</span></div>
+        <div :class="classes.line"><span>Доставка для клиента, {{ order.delivery.providerTitle }}{{ order.delivery.estimated ? ' (ориентировочно)' : '' }}</span><span>{{ formatPrice(order.delivery.price) }}</span></div>
+        <div v-if="order.delivery.carrierCost !== undefined" :class="[classes.line, 'text-sm text-slate-500']"><span>Тариф службы доставки (внутренний, клиент его не видит)</span><span>{{ formatPrice(order.delivery.carrierCost) }} · запас {{ formatPrice(order.delivery.price - order.delivery.carrierCost) }}</span></div>
         <div :class="[classes.line, 'text-lg font-bold']"><span>Итого</span><span>{{ formatPrice(order.total) }}</span></div>
       </section>
 
