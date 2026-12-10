@@ -11,6 +11,18 @@
 		Strict-Transport-Security "max-age=31536000"
 	}
 
+	# Адреса старого магазина (AdvantShop) ведут на новые страницы: поисковики и закладки не потеряются
+	redir /products/* /product/{http.request.uri.path.1} 301
+	redir /categories/* /catalog/{http.request.uri.path.1} 301
+	redir /pages/about /about 301
+	redir /pages/contacts /contacts 301
+	redir /pages/shipping /delivery 301
+	redir /pages/payment /delivery 301
+	redir /pages/returns /delivery 301
+	redir /pages/warranty /delivery 301
+	redir /productlist/* /catalog 301
+	redir /manufacturers/* /catalog 301
+
 	handle /api/* {
 		reverse_proxy api:8787
 	}
