@@ -8,8 +8,8 @@ const SHOTS = new Set([360, 390, 768, 1024, 1440])
 const OUT = process.env.SHOTS_DIR ?? 'test-results/shots'
 
 const PUBLIC = [
-  ['home', '/'], ['catalog', '/catalog'], ['category', '/catalog/avtokhimiya'], ['category-empty-sub', '/catalog/avtomasla'],
-  ['product', '/product/totek-astra-robot-1'], ['product-long', '/product/totek-ml-sae-10w30'], ['product-request', '/product/raskoksovka-dvigatelya-reanimator-5-l'],
+  ['home', '/'], ['catalog', '/catalog'], ['category', '/catalog/avtokhimiya'], ['category-sub', '/catalog/zaschita-sidenya'],
+  ['product', '/product/totek-astra-robot-1'], ['product-long', '/product/chekhly-na-sideniya-standart-v-rulone-500-sht-s-nadpisiu'], ['product-request', '/product/raskoksovka-dvigatelya-reanimator-5-l'],
   ['search-empty', '/catalog?q=zzzz'], ['about', '/about'], ['delivery', '/delivery'], ['contacts', '/contacts'], ['404', '/nope'],
 ]
 

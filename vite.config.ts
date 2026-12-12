@@ -3,7 +3,8 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 import { existsSync, writeFileSync } from 'node:fs'
-import catalog from './src/data/catalog.json'
+// через catalog.ts, а не из JSON напрямую: там отсеяны снятые с продажи товары и разделы
+import { categories, products } from './src/data/catalog'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -24,8 +25,8 @@ export default defineConfig(({ mode }) => {
         return [
           ...fixed,
           '/catalog',
-          ...catalog.categories.map((c) => `/catalog/${c.slug}`),
-          ...catalog.products.map((p) => `/product/${p.slug}`),
+          ...categories.map((c) => `/catalog/${c.slug}`),
+          ...products.map((p) => `/product/${p.slug}`),
         ]
       },
       async onFinished() {
@@ -33,8 +34,8 @@ export default defineConfig(({ mode }) => {
         const lastmod = new Date().toISOString().slice(0, 10)
         const urls = [
           '/', '/catalog', '/about', '/delivery', '/contacts',
-          ...catalog.categories.map((c) => `/catalog/${c.slug}`),
-          ...catalog.products.map((p) => `/product/${p.slug}`),
+          ...categories.map((c) => `/catalog/${c.slug}`),
+          ...products.map((p) => `/product/${p.slug}`),
         ]
         writeFileSync(`${out}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
           .map((u) => `  <url><loc>${siteUrl}${u === '/' ? '/' : u}</loc><lastmod>${lastmod}</lastmod><priority>${u === '/' ? '1.0' : u.startsWith('/product') ? '0.7' : '0.8'}</priority></url>`)

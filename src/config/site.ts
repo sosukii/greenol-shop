@@ -6,7 +6,7 @@ export const site = {
   name: 'Greenol',
   fullName: 'Официальный интернет-магазин производителя Greenol',
   description:
-    'Официальный интернет-магазин производителя Greenol: автохимия, раскоксовка двигателя, промывки, моторные масла Тотек и защитные материалы для автосервиса.',
+    'Официальный интернет-магазин производителя Greenol: автохимия, раскоксовка двигателя, промывки, присадки Тотек и защитные материалы для автосервиса.',
   /** Публичный адрес сайта (для canonical, sitemap, Open Graph). Задаётся VITE_SITE_URL. */
   url: ((env.VITE_SITE_URL as string | undefined) ?? 'https://sosukii.github.io/greenol-shop').replace(/\/$/, ''),
   locale: 'ru_RU',

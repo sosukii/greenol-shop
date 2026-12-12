@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 // Проверяем СТАТИЧЕСКИЙ HTML (как его увидит поисковый робот без выполнения JS)
 const PAGES = [
   '/', '/catalog', '/catalog/avtokhimiya', '/catalog/zaschita-sidenya', '/about', '/delivery', '/contacts',
-  '/product/totek-ml-sae-10w30', '/product/raskoksovka-dvigatelya-reanimator', '/product/raskoksovka-dvigatelya-reanimator-5-l',
+  '/product/g9-terminator-aktivnaya-pena-1', '/product/raskoksovka-dvigatelya-reanimator', '/product/raskoksovka-dvigatelya-reanimator-5-l',
 ]
 const NOINDEX = ['/cart', '/checkout', '/order', '/404', '/admin/login', '/admin/orders']
 
@@ -85,7 +85,7 @@ test.describe('SEO: статический HTML', () => {
     expect(robots).toContain('Disallow: /admin')
     const sm = await (await request.get('/sitemap.xml')).text()
     const locs = [...sm.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1])
-    expect(locs.length).toBe(1 + 4 + 12 + 41) // главная, каталог/о магазине/доставка/контакты, категории, товары
+    expect(locs.length).toBe(1 + 4 + 9 + 32) // главная, каталог/о магазине/доставка/контакты, категории, товары
     expect(new Set(locs).size).toBe(locs.length)
     expect(sm).not.toContain('/cart')
     expect(sm).not.toContain('/admin')
@@ -102,7 +102,7 @@ test.describe('SEO: статический HTML', () => {
   })
 
   test('изображения товаров существуют и сжаты', async ({ request }) => {
-    const html = await (await request.get('/product/totek-ml-sae-10w30')).text()
+    const html = await (await request.get('/product/g9-terminator-aktivnaya-pena-1')).text()
     const srcs = [...new Set([...html.matchAll(/src="(\/img\/[^"]+)"/g)].map((m) => m[1]))]
     expect(srcs.length).toBeGreaterThan(0)
     for (const s of srcs) {

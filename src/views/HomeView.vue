@@ -8,7 +8,7 @@ import ProductGrid from '@/components/catalog/ProductGrid.vue'
 import { UiButton, UiIcon } from '@/components/ui'
 
 useSeo({
-  title: `${site.name} — официальный интернет-магазин производителя: автохимия, масла, защитные материалы`,
+  title: `${site.name} — официальный интернет-магазин: автохимия и защитные материалы`,
   description: site.description,
   path: '/',
   jsonLd: [websiteLd()],
@@ -60,7 +60,7 @@ const classes = {
   <section :class="classes.hero">
     <div>
       <p :class="classes.h1" data-testid="hero-title">Официальный интернет-магазин производителя Greenol</p>
-      <p :class="classes.lead">Автохимия, раскоксовка и промывки двигателя, моторные масла Тотек и защитные материалы для автосервиса. Дилерские продажи продукции Greenol по всей России.</p>
+      <p :class="classes.lead">Автохимия, раскоксовка и промывки двигателя, присадки Тотек и защитные материалы для автосервиса. Дилерские продажи продукции Greenol по всей России.</p>
       <div :class="classes.actions">
         <UiButton to="/catalog" variant="secondary" size="lg">Перейти в каталог</UiButton>
         <UiButton to="/delivery" variant="ghost" size="lg" class="!text-white hover:!bg-white/10">Доставка и оплата</UiButton>

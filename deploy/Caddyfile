@@ -12,16 +12,23 @@
 	}
 
 	# Адреса старого магазина (AdvantShop) ведут на новые страницы: поисковики и закладки не потеряются
-	redir /products/* /product/{http.request.uri.path.1} 301
-	redir /categories/* /catalog/{http.request.uri.path.1} 301
-	redir /pages/about /about 301
-	redir /pages/contacts /contacts 301
-	redir /pages/shipping /delivery 301
-	redir /pages/payment /delivery 301
-	redir /pages/returns /delivery 301
-	redir /pages/warranty /delivery 301
-	redir /productlist/* /catalog 301
-	redir /manufacturers/* /catalog 301
+	# масла и антифризы сняты с продажи: старые адреса ведут в каталог
+	@removed path_regexp ^/(products|product)/(hrce5w40|maslo-transmissionnoe-totek-avtomat-4-l|motornoe-maslo-totek-astra-robot-hr-sae-5w30|okhlazhdaiuschaya-zhidkost-totek-antifriz-g-12|totek-lm-road-racing-sae-5w30|totek-ml-sae-10w30|totek-ml-sae-10w40bmw|totek-motornoe-tehnologicheskoe-maslo-sae-20w30|totek-promyvochnoe-maslo-astra-robot)$
+	@removedCategory path_regexp ^/(categories|catalog)/(avtomasla|motornye-masla|totek)$
+	route {
+		redir @removed /catalog 301
+		redir @removedCategory /catalog 301
+		redir /products/* /product/{http.request.uri.path.1} 301
+		redir /categories/* /catalog/{http.request.uri.path.1} 301
+		redir /pages/about /about 301
+		redir /pages/contacts /contacts 301
+		redir /pages/shipping /delivery 301
+		redir /pages/payment /delivery 301
+		redir /pages/returns /delivery 301
+		redir /pages/warranty /delivery 301
+		redir /productlist/* /catalog 301
+		redir /manufacturers/* /catalog 301
+	}
 
 	handle /api/* {
 		reverse_proxy api:8787

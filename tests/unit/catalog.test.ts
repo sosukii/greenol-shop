@@ -15,7 +15,7 @@ describe('целостность каталога', () => {
       expect(p.offers.length).toBeGreaterThan(0)
       for (const o of p.offers) expect(o.price).toBeGreaterThanOrEqual(0)
     }
-    expect(products.filter(isPurchasable).length).toBeGreaterThan(35)
+    expect(products.filter(isPurchasable).length).toBeGreaterThan(28)
   })
   it('все файлы изображений существуют', () => {
     for (const p of products) for (const id of p.images) expect(existsSync(`public/img/p/${id}-${images[id].widths[0]}.webp`), `${p.slug}:${id}`).toBe(true)
@@ -30,10 +30,22 @@ describe('целостность каталога', () => {
   })
 })
 
+describe('масла и антифризы сняты с сайта', () => {
+  it('нет ни товаров, ни разделов, ни ссылок на скрытый раздел', () => {
+    expect(products.map((p) => p.title).filter((t) => /масло|антифриз| SAE/i.test(t))).toEqual([])
+    const slugs = categories.map((c) => c.slug)
+    for (const s of ['avtomasla', 'motornye-masla', 'totek']) expect(slugs).not.toContain(s)
+    const ids = new Set(categories.map((c) => c.id))
+    for (const c of categories) if (c.parentId) expect(ids.has(c.parentId)).toBe(true)
+    for (const p of products) expect(p.categoryIds.length).toBeGreaterThan(0)
+  })
+})
+
 describe('queryProducts', () => {
   it('категория включает товары вложенных категорий', () => {
-    expect(descendantIds('avtomasla')).toContain('zaschita-sidenya')
-    const inParent = queryProducts({ categoryId: 'avtomasla' })
+    const parent = 'zaschitnye-materialy-dlya-avtoservisa-i-shinomontazha'
+    expect(descendantIds(parent)).toContain('zaschita-sidenya')
+    const inParent = queryProducts({ categoryId: parent })
     const inChild = queryProducts({ categoryId: 'zaschita-sidenya' })
     expect(inChild.length).toBeGreaterThan(0)
     for (const p of inChild) expect(inParent).toContain(p)

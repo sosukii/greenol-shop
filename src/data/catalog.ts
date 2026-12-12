@@ -4,9 +4,30 @@
 import raw from './catalog.json'
 import type { Brand, Category, Offer, Product, ProductQuery } from './types'
 
+// Масла и антифризы на новом сайте не продаём. Список здесь, а не в catalog.json,
+// чтобы повторный импорт из старого магазина их не вернул.
+export const HIDDEN_PRODUCTS = [
+  'hrce5w40',
+  'maslo-transmissionnoe-totek-avtomat-4-l',
+  'motornoe-maslo-totek-astra-robot-hr-sae-5w30',
+  'okhlazhdaiuschaya-zhidkost-totek-antifriz-g-12',
+  'totek-lm-road-racing-sae-5w30',
+  'totek-ml-sae-10w30',
+  'totek-ml-sae-10w40bmw',
+  'totek-motornoe-tehnologicheskoe-maslo-sae-20w30',
+  'totek-promyvochnoe-maslo-astra-robot',
+]
+// разделы, в которых после этого не осталось товаров
+export const HIDDEN_CATEGORIES = ['avtomasla', 'motornye-masla', 'totek']
+
 export const brands = raw.brands as Brand[]
-export const categories = raw.categories as Category[]
-export const products = raw.products as Product[]
+export const categories = (raw.categories as Category[])
+  .filter((c) => !HIDDEN_CATEGORIES.includes(c.slug))
+  // защитные материалы в источнике вложены в «Автомасла»: поднимаем на верхний уровень
+  .map((c) => (c.parentId && HIDDEN_CATEGORIES.includes(c.parentId) ? { ...c, parentId: null } : c))
+export const products = (raw.products as Product[])
+  .filter((p) => !HIDDEN_PRODUCTS.includes(p.slug))
+  .map((p) => ({ ...p, categoryIds: p.categoryIds.filter((id) => !HIDDEN_CATEGORIES.includes(id)) }))
 
 const bySlug = new Map(products.map((p) => [p.slug, p]))
 const offerBySku = new Map(products.flatMap((p) => p.offers.map((o) => [o.sku, { product: p, offer: o }] as const)))

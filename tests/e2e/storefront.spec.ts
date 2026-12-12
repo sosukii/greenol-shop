@@ -17,8 +17,6 @@ test.describe('витрина', () => {
   test('каталог → категория → вложенная категория → товар', async ({ page }) => {
     await page.goto('/catalog')
     await page.getByRole('button', { name: 'Каталог' }).click()
-    await page.getByRole('link', { name: 'Автомасла', exact: true }).first().click()
-    await expect(page.locator('h1')).toHaveText('Автомасла')
     await page.getByRole('link', { name: 'Защитные материалы для автосервиса и шиномонтажа' }).first().click()
     await expect(page.locator('h1')).toContainText('Защитные материалы')
     await page.getByRole('link', { name: 'Защита сиденья' }).first().click()
@@ -247,7 +245,7 @@ test.describe('выпадающие списки и подсказки горо�
 
 test.describe('пагинация и карточки', () => {
   test('номер текущей страницы виден, у неактивной стрелки нет hover, карточка не поднимается', async ({ page }) => {
-    await page.goto('/catalog?page=4')
+    await page.goto('/catalog?page=3')
     const cur = page.locator('nav[aria-label="Страницы"] [aria-current="page"]')
     // белый текст на синем фоне, а не белый на белом
     const [color, bg] = await cur.evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])
