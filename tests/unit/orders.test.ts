@@ -56,7 +56,7 @@ describe('createOrder', () => {
 
   it('картой → ожидает оплаты; наличными → не оплачен', async () => {
     const card = await createOrder(memoryStore(), orderInput({ paymentMethod: 'card' }))
-    const cash = await createOrder(memoryStore(), orderInput({ paymentMethod: 'cash' }))
+    const cash = await createOrder(memoryStore(), orderInput({ paymentMethod: 'cash', delivery: { provider: 'pickup', city: '', address: '' } }))
     expect(card.payment.status).toBe('pending')
     expect(cash.payment.status).toBe('unpaid')
   })

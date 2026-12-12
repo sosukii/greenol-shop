@@ -41,7 +41,7 @@ export const site = {
 
 export const paymentMethods = [
   { id: 'card', title: 'Картой онлайн', text: 'Оплата банковской картой на защищённой странице платёжного сервиса. Данные карты на сайте не вводятся.' },
-  { id: 'cash', title: 'Наличными при получении', text: 'Вы оформляете заказ, оставляете контактную информацию и выбираете оплату «Наличными». Оплата — курьеру при получении заказа.' },
+  { id: 'cash', title: 'Наличными при самовывозе', text: 'Только для самовывоза: вы оплачиваете заказ наличными, когда забираете его.' },
   { id: 'invoice', title: 'Безналичный расчёт по счёту', text: 'Подходит для организаций. Вы оформляете заказ, мы выставляем счёт на оплату, после оплаты согласовываем дату получения заказа.' },
 ] as const
 
@@ -53,7 +53,7 @@ export type PaymentMethodId = (typeof paymentMethods)[number]['id']
  * надбавка за штуку и Ozon — условные. Всё показывается как ориентировочное.
  */
 export const PICKUP_ADDRESS = 'г. Москва, ул. Стартовая, 14Т'
-export const deliveryProviders = [
+const allDeliveryProviders = [
   { id: 'cdek', title: 'СДЭК: пункт выдачи', base: 239, perItem: 40, daysMin: 2, daysMax: 6, pickup: false },
   { id: 'cdek-door', title: 'СДЭК: курьер до двери', base: 485, perItem: 40, daysMin: 2, daysMax: 6, pickup: false },
   { id: 'cdek-express', title: 'СДЭК Магистральный экспресс (пункт выдачи)', base: 876, perItem: 40, daysMin: 1, daysMax: 3, pickup: false },
@@ -61,6 +61,16 @@ export const deliveryProviders = [
   { id: 'pickup', title: 'Самовывоз, ул. Стартовая, 14Т', base: 150, perItem: 0, daysMin: 1, daysMax: 2, pickup: true },
 ] as const
 
+/**
+ * Скрытые способы доставки: код остаётся, покупателю и серверу способ недоступен.
+ * Ozon вернуть (убрать отсюда), когда Макс подключит магазин и пройдёт пробная отправка.
+ */
+export const HIDDEN_DELIVERY: string[] = ['ozon']
+export const deliveryProviders = allDeliveryProviders.filter((p) => !HIDDEN_DELIVERY.includes(p.id))
+
 export const isPickup = (providerId: string) => !!deliveryProviders.find((p) => p.id === providerId)?.pickup
 
-export type DeliveryProviderId = (typeof deliveryProviders)[number]['id']
+/** Наличные принимаем только при самовывозе (правило Макса) */
+export const paymentAllowed = (method: string, provider: string) => method !== 'cash' || isPickup(provider)
+
+export type DeliveryProviderId = (typeof allDeliveryProviders)[number]['id']

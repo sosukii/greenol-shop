@@ -1,5 +1,5 @@
 import { getOfferBySku } from '@/data/catalog'
-import { PICKUP_ADDRESS, isPickup, paymentMethods } from '@/config/site'
+import { PICKUP_ADDRESS, isPickup, paymentAllowed, paymentMethods } from '@/config/site'
 import { estimateDelivery, withMarkup, type DeliveryEstimate, type DeliveryQuoter } from './delivery'
 import { buildParcel } from './parcel'
 import { ValidationError, type CreateLeadInput, type CreateOrderInput, type Lead, type LeadStatus, type Order, type OrderStatus, type PaymentStatus } from './types'
@@ -27,6 +27,7 @@ function validateOrder(i: CreateOrderInput) {
     set('address', validateRequired('адрес или пункт выдачи')(i.delivery?.address ?? ''))
   }
   if (!paymentMethods.some((m) => m.id === i.paymentMethod)) e.paymentMethod = 'Выберите способ оплаты'
+  else if (!paymentAllowed(i.paymentMethod, i.delivery?.provider ?? '')) e.paymentMethod = 'Наличными можно оплатить только при самовывозе'
   if (!i.idempotencyKey || String(i.idempotencyKey).length < 8) e.idempotencyKey = 'Нет ключа заказа'
   if (!Array.isArray(i.items) || !i.items.length) e.items = 'Корзина пуста'
   if (Object.keys(e).length) throw new ValidationError(e)

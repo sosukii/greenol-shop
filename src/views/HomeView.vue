@@ -68,7 +68,7 @@ const classes = {
     </div>
     <ul :class="classes.facts">
       <li :class="classes.fact"><UiIcon name="grid" />{{ products.length }} {{ plural(products.length, 'товар', 'товара', 'товаров') }} в каталоге</li>
-      <li :class="classes.fact"><UiIcon name="truck" />Доставка СДЭК и Ozon по России</li>
+      <li :class="classes.fact"><UiIcon name="truck" />Доставка СДЭК по России</li>
       <li :class="classes.fact"><UiIcon name="phone" />{{ site.contacts.phone }}</li>
     </ul>
   </section>

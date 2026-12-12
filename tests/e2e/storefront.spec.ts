@@ -126,7 +126,7 @@ test.describe('корзина и оформление', () => {
     await page.getByRole('combobox', { name: 'Город' }).fill('Казань')
     await expect(page.getByText('ориентировочно').first()).toBeVisible()
     const total1 = await page.locator('aside').getByText('Итого').locator('..').innerText()
-    await page.getByRole('radio', { name: /Ozon/ }).check()
+    await page.getByRole('radio', { name: /курьер до двери/ }).check()
     const total2 = await page.locator('aside').getByText('Итого').locator('..').innerText()
     expect(total1).not.toBe(total2)
   })
@@ -163,10 +163,13 @@ test.describe('корзина и оформление', () => {
     await expect(page.getByText('Оплата не прошла')).toBeVisible() // заказ сохранён
   })
 
-  test('наличными: заказ принят без платёжной страницы', async ({ page }) => {
+  test('наличными: только при самовывозе, заказ принят без платёжной страницы', async ({ page }) => {
     await addProduct(page, 'promyvka-dizelnykh-sistem-diesel-purge-1-litr')
     await page.goto('/checkout')
-    await fillCheckout(page, { payment: 'cash' })
+    await fillCheckout(page)
+    await expect(page.getByRole('radio', { name: /Наличными/ })).toHaveCount(0) // при доставке наличных нет
+    await page.getByRole('radio', { name: /Самовывоз/ }).check()
+    await page.getByRole('radio', { name: /Наличными/ }).check()
     await page.getByRole('button', { name: 'Оформить заказ' }).click()
     await expect(page.getByText('Заказ принят')).toBeVisible()
     await expect(page.getByText('Тестовая оплата')).toHaveCount(0)
@@ -236,10 +239,11 @@ test.describe('выпадающие списки и подсказки горо�
     const sel = page.getByLabel('Служба доставки')
     await sel.focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('option', { name: 'Ozon Доставка' })).toBeVisible()
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown') // СДЭК ПВЗ → дверь → экспресс → Ozon
+    await expect(page.getByRole('option', { name: /курьер до двери/ })).toBeVisible()
+    await expect(page.getByRole('option', { name: /Ozon/ })).toHaveCount(0) // Ozon скрыт
+    await page.keyboard.press('ArrowDown') // СДЭК ПВЗ → дверь
     await page.keyboard.press('Enter')
-    await expect(sel).toContainText('Ozon Доставка')
+    await expect(sel).toContainText('курьер до двери')
   })
 })
 
@@ -265,7 +269,7 @@ test.describe('пагинация и карточки', () => {
 })
 
 test.describe('доставка на товаре и в корзине', () => {
-  test('товар: блок «Доставка и возврат» — наличие, город с подсказками, цены СДЭК и Ozon; бейджей нет', async ({ page }) => {
+  test('товар: блок «Доставка и возврат» — наличие, город с подсказками, цены СДЭК без Ozon; бейджей нет', async ({ page }) => {
     await page.goto('/product/raskoksovka-dvigatelya-reanimator')
     await expect(page.getByText('Новинка')).toHaveCount(0)
     await expect(page.getByText('Хит продаж')).toHaveCount(0)
@@ -276,8 +280,8 @@ test.describe('доставка на товаре и в корзине', () => {
     await page.getByRole('option', { name: 'Казань' }).click()
     await expect(box.getByText('СДЭК: пункт выдачи')).toBeVisible()
     await expect(box.getByText('≈ 239 ₽')).toBeVisible()
-    await expect(box.getByText('Ozon Доставка')).toBeVisible()
-    await expect(box.getByText('≈ 300 ₽')).toBeVisible()
+    await expect(box.getByText('СДЭК: курьер до двери')).toBeVisible()
+    await expect(box.getByText(/Ozon/)).toHaveCount(0)
   })
   test('корзина: город общий с карточкой товара, смена города и количества пересчитывает доставку', async ({ page }) => {
     await page.goto('/product/raskoksovka-dvigatelya-reanimator')

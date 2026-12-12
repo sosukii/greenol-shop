@@ -41,6 +41,6 @@ const classes = {
     <p v-if="place.isAuto" :class="classes.hint">Определили город по вашему местоположению. Если не угадали, просто измените.</p>
     <p v-if="rows.length && loading" :class="classes.hint" aria-live="polite">Считаем стоимость…</p>
     <p v-else-if="rows.length && anyEstimated" :class="classes.hint">Для части способов расчёт ориентировочный: точную стоимость подтвердит менеджер после оформления.</p>
-    <p v-else :class="classes.hint">Укажите город — покажем стоимость и сроки СДЭК и Ozon Доставки.</p>
+    <p v-else :class="classes.hint">Укажите город — покажем стоимость и сроки доставки СДЭК.</p>
   </div>
 </template>

@@ -176,7 +176,7 @@ const classes = {
             <span><span class="font-medium">{{ availabilityLabel(offer) }}</span><span v-if="!offer.inStock" class="text-slate-500"> — срок поставки уточнит менеджер</span></span>
           </p>
           <DeliveryEstimate :items="estimateItems" class="mt-3" />
-          <p :class="classes.payRow">Оплата картой онлайн, наличными при получении или по счёту. Условия возврата уточняйте у менеджера. <RouterLink to="/delivery" class="text-brand-700 underline">Подробнее</RouterLink></p>
+          <p :class="classes.payRow">Оплата картой онлайн или по счёту, наличными — только при самовывозе. Условия возврата уточняйте у менеджера. <RouterLink to="/delivery" class="text-brand-700 underline">Подробнее</RouterLink></p>
         </section>
         <section :class="classes.box" aria-labelledby="p-specs">
           <h2 id="p-specs" :class="classes.h2">Характеристики</h2>

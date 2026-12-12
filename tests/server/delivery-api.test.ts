@@ -22,7 +22,13 @@ describe('расчёт доставки', () => {
     const by = Object.fromEntries(options.map((o: { provider: string }) => [o.provider, o]))
     expect(by.cdek).toMatchObject({ price: 679, estimated: false, daysMin: 4 })
     expect(by['cdek-door'].price).toBe(972)
-    expect(by.ozon.estimated).toBe(true)
+    expect(by.ozon).toBeUndefined() // Ozon скрыт
+    expect(by.pickup.estimated).toBe(true)
+  })
+  it('заказ со скрытым способом доставки не принимается', async () => {
+    const r = await app.request('/api/orders', json(orderInput({ delivery: { provider: 'ozon', city: 'Казань', address: 'ПВЗ' } })))
+    expect(r.status).toBe(422)
+    expect(store.orders).toHaveLength(0)
   })
   it('не раскрывает исходный тариф и наценку', async () => {
     const r = await app.request('/api/delivery/quote', json({ city: 'Новосибирск', items: [{ sku: firstSku, qty: 1 }] }))

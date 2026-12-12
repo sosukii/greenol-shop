@@ -1,7 +1,7 @@
 // Флоу менеджера: проверить заказ → (при необходимости) сменить доставку → одобрить → передать в службу доставки.
 // Служба доставки скрыта за интерфейсом Carrier: сейчас это тестовая заглушка, настоящие СДЭК/Ozon
 // подключаются отдельными реализациями, когда будут ключи.
-import { PICKUP_ADDRESS, isPickup } from '@/config/site'
+import { PICKUP_ADDRESS, isPickup, paymentAllowed } from '@/config/site'
 import { getOfferBySku } from '@/data/catalog'
 import { estimateDelivery, withMarkup, type DeliveryEstimate, type DeliveryQuoter } from './delivery'
 import { buildParcel } from './parcel'
@@ -46,6 +46,7 @@ const rub = (v: number) => `${v} ₽`
 export async function changeDelivery(store: Store, id: string, provider: string, address: string, by: string, quoter?: DeliveryQuoter) {
   const o = await load(store, id)
   assertOpen(o)
+  if (!paymentAllowed(o.payment.method, provider)) throw fail('provider', 'Заказ с оплатой наличными можно выдать только самовывозом')
   let est: DeliveryEstimate
   try { est = estimateDelivery(provider, o.delivery.city, o.items.reduce((s, i) => s + i.qty, 0)) } catch { throw fail('provider', 'Неизвестный способ доставки') }
   let carrierCost: number | undefined

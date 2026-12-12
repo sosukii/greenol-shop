@@ -10,7 +10,7 @@ import { UiAlert, UiButton, UiCityInput, UiInput, UiSelect } from '@/components/
 
 useSeo({
   title: `Доставка и оплата — ${site.name}`,
-  description: 'Доставка заказов службами СДЭК и Ozon по России, расчёт стоимости. Оплата картой онлайн, наличными при получении или по счёту.',
+  description: 'Доставка заказов службой СДЭК по России, расчёт стоимости. Оплата картой онлайн, по счёту или наличными при самовывозе.',
   path: '/delivery',
   jsonLd: [breadcrumbLd([{ name: 'Главная', path: '/' }, { name: 'Доставка и оплата', path: '/delivery' }])],
 })

@@ -6,7 +6,7 @@ import { useDeliveryQuote } from '@/composables/useDeliveryQuote'
 import type { PickupPoint } from '@/api'
 import { ValidationError, type PaymentMethod } from '@/core/types'
 import { validateEmail, validatePhone, validateRequired } from '@/core/validation'
-import { PICKUP_ADDRESS, deliveryProviders, isPickup, paymentMethods } from '@/config/site'
+import { PICKUP_ADDRESS, deliveryProviders, isPickup, paymentAllowed, paymentMethods } from '@/config/site'
 import { useCartStore } from '@/stores/cart'
 import { useDeliveryStore } from '@/stores/delivery'
 import { formatPrice, plural } from '@/utils/format'
@@ -63,6 +63,9 @@ watch(pointCode, (code) => {
 })
 watch(() => form.provider, () => { if (!needsPoint.value) pointCode.value = '' })
 const pickup = computed(() => isPickup(form.provider))
+// наличные — только при самовывозе: при доставке прячем и переключаем на карту
+const payments = computed(() => paymentMethods.filter((m) => paymentAllowed(m.id, form.provider)))
+watch(() => form.provider, (p) => { if (!paymentAllowed(form.payment, p)) form.payment = 'card' })
 const total = computed(() => cart.subtotal + (delivery.value?.price ?? 0))
 
 const rules: Record<string, (v: string) => string> = {
@@ -179,7 +182,7 @@ const classes = {
         <h2 id="c-pay" :class="classes.h2">Оплата</h2>
         <fieldset class="flex flex-col gap-2">
           <legend class="sr-only">Способ оплаты</legend>
-          <label v-for="m in paymentMethods" :key="m.id" :class="classes.radio">
+          <label v-for="m in payments" :key="m.id" :class="classes.radio">
             <input v-model="form.payment" type="radio" name="payment" :value="m.id" :class="classes.radioBox" />
             <span><span :class="classes.radioTitle">{{ m.title }}</span><span :class="classes.radioSub">{{ m.text }}</span></span>
           </label>
