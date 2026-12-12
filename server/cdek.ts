@@ -5,7 +5,8 @@ import type { Parcel } from '../src/core/parcel'
 
 export interface CdekClient {
   cityCode(name: string): Promise<number | null>
-  tariffs(fromCode: number, toCode: number, parcel: Parcel): Promise<Map<number, Quote>>
+  /** цена тарифа С НДС — столько СДЭК реально возьмёт; null, если тариф по маршруту недоступен */
+  tariff(tariffCode: number, fromCode: number, toCode: number, parcel: Parcel): Promise<Quote | null>
   /** откуда отправляем: код города склада */
   fromCode(): Promise<number | null>
   pickupPoints(cityCode: number): Promise<{ code: string; name: string; address: string; workTime: string }[]>
@@ -36,7 +37,7 @@ export function createCdekClient(o: CdekOptions): CdekClient {
   const fromCity = o.fromCity ?? 'Москва'
   let token: { p: Promise<string>; until: number } | undefined
   const cities = ttlCache<number | null>()
-  const quotes = ttlCache<Map<number, Quote>>()
+  const quotes = ttlCache<Quote | null>()
   const points = ttlCache<{ code: string; name: string; address: string; workTime: string }[]>()
 
   // одно обращение за токеном даже при параллельных запросах
@@ -78,18 +79,19 @@ export function createCdekClient(o: CdekOptions): CdekClient {
   return {
     cityCode,
     fromCode: () => cityCode(fromCity),
-    async tariffs(fromCode, toCode, parcel) {
+    async tariff(tariffCode, fromCode, toCode, parcel) {
       const pkg = { weight: parcel.weightG, ...(parcel.sizeCm && { length: parcel.sizeCm[0], width: parcel.sizeCm[1], height: parcel.sizeCm[2] }) }
-      const key = [fromCode, toCode, pkg.weight, parcel.sizeCm?.join('x')].join('|')
+      const key = [tariffCode, fromCode, toCode, pkg.weight, parcel.sizeCm?.join('x')].join('|')
       const hit = quotes.get(key, TTL.quote)
-      if (hit) return hit
-      const j = await call<{ tariff_codes?: { tariff_code: number; delivery_sum: number; period_min: number; period_max: number }[] }>('/calculator/tarifflist', {
+      if (hit !== undefined) return hit
+      // не tarifflist: тот отдаёт только delivery_sum без НДС, а total_sum есть в расчёте одного тарифа
+      const t = await call<{ total_sum?: number; period_min?: number; period_max?: number; errors?: unknown[] }>('/calculator/tariff', {
         method: 'POST',
-        body: JSON.stringify({ type: 1, currency: 0, lang: 'rus', from_location: { code: fromCode }, to_location: { code: toCode }, packages: [pkg] }),
+        body: JSON.stringify({ type: 1, currency: 1, lang: 'rus', tariff_code: tariffCode, from_location: { code: fromCode }, to_location: { code: toCode }, packages: [pkg] }),
       })
-      const m = new Map((j.tariff_codes ?? []).map((t) => [t.tariff_code, { carrierCost: t.delivery_sum, daysMin: t.period_min, daysMax: t.period_max }]))
-      quotes.set(key, m)
-      return m
+      const q = t.total_sum && !t.errors?.length ? { carrierCost: t.total_sum, daysMin: t.period_min ?? 1, daysMax: t.period_max ?? t.period_min ?? 1 } : null
+      quotes.set(key, q)
+      return q
     },
     async pickupPoints(code) {
       const key = String(code)
@@ -118,7 +120,7 @@ export function cdekQuoter(client: CdekClient): DeliveryQuoter {
       if (!tariff || !parcel.weightG || !city.trim()) return null
       const [from, to] = await Promise.all([client.fromCode(), client.cityCode(city)])
       if (!from || !to) return null
-      return (await client.tariffs(from, to, parcel)).get(tariff) ?? null
+      return client.tariff(tariff, from, to, parcel)
     },
   }
 }

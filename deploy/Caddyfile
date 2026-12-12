@@ -28,16 +28,16 @@
 		redir /pages/warranty /delivery 301
 		redir /productlist/* /catalog 301
 		redir /manufacturers/* /catalog 301
-	}
 
-	handle /api/* {
-		reverse_proxy api:8787
-	}
+		handle /api/* {
+			reverse_proxy api:8787
+		}
 
-	handle {
-		root * /srv/site
-		try_files {path} {path}.html {path}/index.html
-		file_server
+		handle {
+			root * /srv/site
+			try_files {path} {path}.html {path}/index.html
+			file_server
+		}
 	}
 
 	handle_errors {
