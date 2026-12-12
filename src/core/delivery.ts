@@ -23,10 +23,10 @@ export function estimateDelivery(providerId: string, city: string, itemsCount: n
 }
 
 /**
- * Наценка на доставку: тариф службы + 10% на издержки (служба часто пересчитывает цену вверх уже в пути).
- * Покупатель видит только итог. Целочисленная арифметика, чтобы 300 × 1,1 не превратилось в 330,0000…1 и 331.
+ * Наценка на доставку: тариф службы + 15% на издержки (служба часто пересчитывает цену вверх уже в пути).
+ * Покупатель видит только итог. Целочисленная арифметика, чтобы 300 × 1,15 не округлилось вверх из-за погрешности дроби.
  */
-export const withMarkup = (carrierCost: number) => Math.ceil(Math.round(carrierCost * 110) / 100)
+export const withMarkup = (carrierCost: number) => Math.ceil(Math.round(carrierCost * 115) / 100)
 
 /** Ответ службы доставки по одной посылке */
 export interface Quote { carrierCost: number; daysMin: number; daysMax: number }

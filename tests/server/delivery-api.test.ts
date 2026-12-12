@@ -20,8 +20,8 @@ describe('расчёт доставки', () => {
     expect(r.status).toBe(200)
     const { options } = await r.json()
     const by = Object.fromEntries(options.map((o: { provider: string }) => [o.provider, o]))
-    expect(by.cdek).toMatchObject({ price: 649, estimated: false, daysMin: 4 })
-    expect(by['cdek-door'].price).toBe(930)
+    expect(by.cdek).toMatchObject({ price: 679, estimated: false, daysMin: 4 })
+    expect(by['cdek-door'].price).toBe(972)
     expect(by.ozon.estimated).toBe(true)
   })
   it('не раскрывает исходный тариф и наценку', async () => {
@@ -33,7 +33,7 @@ describe('расчёт доставки', () => {
   it('заказ хранит оба числа, а покупателю уходит только цена с наценкой', async () => {
     const r = await app.request('/api/orders', json(orderInput({ delivery: { provider: 'cdek', city: 'Новосибирск', address: 'ПВЗ NSK1' } })))
     const o = await r.json()
-    expect(o.delivery.price).toBe(649)
+    expect(o.delivery.price).toBe(679)
     expect(o.delivery.carrierCost).toBeUndefined()
     expect(store.orders[0].delivery.carrierCost).toBe(590)
   })
