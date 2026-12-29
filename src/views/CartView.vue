@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCartStore } from '@/stores/cart'
 import { formatPrice, plural } from '@/utils/format'
@@ -11,6 +11,8 @@ import DeliveryEstimate from '@/components/delivery/DeliveryEstimate.vue'
 
 useSeo({ title: 'Корзина — Greenol', description: 'Ваша корзина в интернет-магазине Greenol.', path: '/cart', noindex: true })
 const cart = useCartStore()
+const deliveryPrice = ref<number | null>(null)
+const total = computed(() => cart.subtotal + (deliveryPrice.value ?? 0))
 onMounted(() => { if (cart.items.length) track('view_cart', { items: cart.count }) })
 
 function remove(sku: string) {
@@ -64,8 +66,9 @@ const classes = {
     </ul>
     <aside :class="classes.summary" aria-label="Итого">
       <div :class="classes.line"><span>{{ cart.count }} {{ plural(cart.count, 'товар', 'товара', 'товаров') }}</span><span>{{ formatPrice(cart.subtotal) }}</span></div>
-      <div :class="classes.delivery"><DeliveryEstimate :items="cart.items" label="Город доставки" /></div>
-      <div :class="classes.total"><span>Итого</span><span>{{ formatPrice(cart.subtotal) }}</span></div>
+      <div :class="classes.delivery"><DeliveryEstimate :items="cart.items" label="Город доставки" selectable @price="deliveryPrice = $event" /></div>
+      <div :class="classes.total"><span>Итого</span><span data-testid="cart-total">{{ formatPrice(total) }}</span></div>
+      <p v-if="deliveryPrice === null" class="text-sm text-slate-500">Пока без доставки.</p>
       <UiButton to="/checkout" size="lg" block>Оформить заказ</UiButton>
     </aside>
   </div>

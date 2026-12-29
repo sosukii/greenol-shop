@@ -14,6 +14,8 @@ export const useDeliveryStore = defineStore('delivery', () => {
   const city = ref('')
   const recent = ref<string[]>([])
   const ready = ref(false)
+  /** выбранный способ доставки: общий для корзины и оформления */
+  const provider = ref('cdek')
   const autoCity = ref('')
   /** Город подставлен автоматически и пользователь его не менял */
   const isAuto = computed(() => !!autoCity.value && city.value === autoCity.value)
@@ -42,5 +44,5 @@ export const useDeliveryStore = defineStore('delivery', () => {
     recent.value = [v, ...recent.value.filter((x) => x.toLowerCase() !== v.toLowerCase())].slice(0, 3)
   }
 
-  return { city, recent, ready, isAuto, hydrate, remember }
+  return { city, provider, recent, ready, isAuto, hydrate, remember }
 })

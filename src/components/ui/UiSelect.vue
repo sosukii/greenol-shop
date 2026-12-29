@@ -4,7 +4,7 @@ import { Listbox, ListboxButton, ListboxLabel, ListboxOption, ListboxOptions } f
 import { computed, watch, ref } from 'vue'
 import UiIcon from './UiIcon.vue'
 
-const props = defineProps<{ label?: string; options: { value: string; label: string }[] }>()
+const props = defineProps<{ label?: string; options: { value: string; label: string }[]; placeholder?: string; error?: string }>()
 const model = defineModel<string>({ default: '' })
 const current = computed(() => props.options.find((o) => o.value === model.value))
 
@@ -31,8 +31,8 @@ const classes = {
 <template>
   <Listbox v-model="model" as="div" :class="classes.root">
     <ListboxLabel v-if="label" :class="classes.label">{{ label }}</ListboxLabel>
-    <ListboxButton :class="classes.button">
-      <span :class="classes.value">{{ current?.label ?? '' }}</span>
+    <ListboxButton :class="classes.button" :aria-invalid="!!error">
+      <span :class="[classes.value, !current && 'text-slate-500']">{{ current?.label ?? placeholder }}</span>
       <UiIcon name="chevronDown" :size="18" :class="classes.chevron" />
     </ListboxButton>
     <ListboxOptions ref="listRef" :class="classes.list">
@@ -43,5 +43,6 @@ const classes = {
         </li>
       </ListboxOption>
     </ListboxOptions>
+    <span v-if="error" role="alert" class="text-sm text-red-600">{{ error }}</span>
   </Listbox>
 </template>

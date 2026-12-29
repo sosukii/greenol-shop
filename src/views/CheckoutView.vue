@@ -12,7 +12,7 @@ import { useDeliveryStore } from '@/stores/delivery'
 import { formatPrice, plural } from '@/utils/format'
 import { useSeo } from '@/composables/useSeo'
 import { track } from '@/composables/analytics'
-import { UiAlert, UiBreadcrumbs, UiButton, UiCheckbox, UiCityInput, UiEmptyState, UiInput, UiSkeleton, UiTextarea } from '@/components/ui'
+import { UiAlert, UiBreadcrumbs, UiButton, UiCheckbox, UiCityInput, UiEmptyState, UiInput, UiSelect, UiSkeleton, UiTextarea } from '@/components/ui'
 
 useSeo({ title: 'Оформление заказа — Greenol', description: 'Оформление заказа в интернет-магазине Greenol.', path: '/checkout', noindex: true })
 
@@ -28,6 +28,7 @@ const key = ref('')
 onMounted(() => {
   place.hydrate()
   if (!form.city) form.city = place.city
+  form.provider = place.provider // выбранное в корзине уже отмечено
   // Ключ идемпотентности живёт, пока заказ не создан: двойной клик или обновление страницы не создадут дубль
   try {
     key.value = sessionStorage.getItem('greenol:order-key') || crypto.randomUUID()
@@ -37,7 +38,7 @@ onMounted(() => {
 })
 watch(() => form.city, (v) => { place.city = v })
 watch(() => place.city, (v) => { if (!form.city) form.city = v }) // город определился по IP уже после открытия страницы
-watch(() => form.provider, (p) => track('select_delivery', { provider: p }))
+watch(() => form.provider, (p) => { place.provider = p; track('select_delivery', { provider: p }) })
 
 const { options: quoted, loading: quoting, find: findQuote } = useDeliveryQuote(toRef(form, 'city'), computed(() => cart.items.map((i) => ({ sku: i.sku, qty: i.qty }))))
 const estimates = computed(() => deliveryProviders.map((p) => ({ ...p, est: findQuote(p.id) })))
@@ -155,14 +156,7 @@ const classes = {
         <p v-if="pickup" class="rounded-xl bg-slate-100 p-3 text-sm text-slate-700">Заберите заказ по адресу: {{ PICKUP_ADDRESS }}. О готовности сообщит менеджер.</p>
         <div v-else :class="classes.grid2">
           <UiCityInput v-model="form.city" label="Город" placeholder="Например, Казань" :recent="place.recent" @commit="place.remember" :error="errors.city" @focusout="check('city')" />
-          <label v-if="needsPoint" class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium text-slate-700">Пункт выдачи</span>
-            <select v-model="pointCode" class="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base" :aria-invalid="!!errors.address">
-              <option value="" disabled>Выберите пункт выдачи</option>
-              <option v-for="p in points" :key="p.code" :value="p.code">{{ p.address }}</option>
-            </select>
-            <span v-if="errors.address" role="alert" class="text-sm text-red-600">{{ errors.address }}</span>
-          </label>
+          <UiSelect v-if="needsPoint" v-model="pointCode" label="Пункт выдачи" placeholder="Выберите пункт выдачи" :options="points.map((p) => ({ value: p.code, label: p.address }))" :error="errors.address" />
           <UiInput v-else v-model="form.address" label="Адрес или пункт выдачи" autocomplete="street-address" :error="errors.address" @focusout="check('address')" />
         </div>
         <fieldset class="flex flex-col gap-2">

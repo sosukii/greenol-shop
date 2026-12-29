@@ -348,3 +348,18 @@ test('самовывоз: адрес вводить не нужно, цена 15
   await expect(page).toHaveURL(/\/order\?id=/)
   await expect(page.getByText('1 240 ₽').first()).toBeVisible() // 1 090 + 150
 })
+
+test('корзина: доставку можно выбрать, она входит в «Итого» и отмечена на оформлении', async ({ page }) => {
+  await addProduct(page, 'raskoksovka-dvigatelya-reanimator')
+  await page.goto('/cart')
+  const aside = page.getByRole('complementary', { name: 'Итого' })
+  await aside.getByRole('combobox', { name: 'Город доставки' }).fill('Казань')
+  await expect(aside.getByRole('radio', { name: /пункт выдачи/ }).first()).toBeChecked()
+  await expect(aside.getByText('Укажите город')).toHaveCount(0)
+  await aside.getByRole('radio', { name: /курьер до двери/ }).check()
+  const price = Number((await aside.locator('label', { hasText: 'курьер до двери' }).innerText()).match(/≈ ([\d\s]+)₽/)![1].replace(/\s/g, ''))
+  const total = (await aside.getByTestId('cart-total').innerText()).replace(/\D/g, '')
+  expect(Number(total)).toBe(1090 + price)
+  await aside.getByRole('link', { name: 'Оформить заказ' }).click()
+  await expect(page.getByRole('radio', { name: /курьер до двери/ })).toBeChecked()
+})
