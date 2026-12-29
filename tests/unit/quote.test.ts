@@ -38,4 +38,8 @@ describe('создание заказа с расчётом перевозчик
     expect(o.delivery.carrierCost).toBeUndefined()
     expect(o.delivery.price).toBe(150)
   })
+  it('цена самовывоза фиксированная, а не ориентировочная', async () => {
+    const o = await createOrder(memoryStore(), orderInput({ delivery: { provider: 'pickup', city: '', address: '' } }), new Date())
+    expect(o.delivery.estimated).toBe(false)
+  })
 })

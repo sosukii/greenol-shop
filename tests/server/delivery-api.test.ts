@@ -23,7 +23,7 @@ describe('расчёт доставки', () => {
     expect(by.cdek).toMatchObject({ price: 679, estimated: false, daysMin: 4 })
     expect(by['cdek-door'].price).toBe(972)
     expect(by.ozon).toBeUndefined() // Ozon скрыт
-    expect(by.pickup.estimated).toBe(true)
+    expect(by.pickup.estimated).toBe(false)
   })
   it('заказ со скрытым способом доставки не принимается', async () => {
     const r = await app.request('/api/orders', json(orderInput({ delivery: { provider: 'ozon', city: 'Казань', address: 'ПВЗ' } })))
