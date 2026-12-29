@@ -68,7 +68,7 @@ const classes = {
         <template v-if="!order.shipment.pickup"><dt :class="classes.dt">Трек-номер</dt><dd class="break-all">{{ order.shipment.trackNumber || 'пока нет' }}</dd></template>
       </dl>
       <template v-if="!order.shipment.pickup">
-        <UiInput v-model="track" label="Вписать трек-номер вручную" />
+        <UiInput v-model="track" mask="track" label="Вписать трек-номер вручную" />
         <UiButton variant="outline" :loading="busy" :disabled="!track.trim()" @click="saveTrack">Сохранить трек-номер</UiButton>
       </template>
     </div>

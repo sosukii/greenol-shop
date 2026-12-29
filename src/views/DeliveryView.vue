@@ -40,7 +40,7 @@ const classes = { card: 'rounded-2xl border border-slate-200 bg-white p-5', h2: 
       <form :class="classes.grid" @submit.prevent>
         <UiCityInput v-model="calc.city" label="Город" placeholder="Например, Казань" :recent="place.recent" @commit="place.remember" />
         <UiSelect v-model="calc.provider" label="Служба доставки" :options="deliveryProviders.map((p) => ({ value: p.id, label: p.title }))" />
-        <UiInput v-model="calc.units" label="Количество товаров" inputmode="numeric" />
+        <UiInput v-model="calc.units" label="Количество товаров" mask="digits" inputmode="numeric" />
       </form>
       <div v-if="result" :class="classes.res" aria-live="polite">
         <p class="text-lg font-semibold">≈ {{ formatPrice(result.price) }}, {{ result.daysMin }}–{{ result.daysMax }} дн.</p>

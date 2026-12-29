@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { formatPhone } from '@/core/validation'
+import { masks, type MaskKind } from '@/core/masks'
 
 const props = defineProps<{
   label: string
@@ -12,24 +13,33 @@ const props = defineProps<{
   inputmode?: 'text' | 'tel' | 'email' | 'numeric'
   /** без цветной обводки при фокусе */
   quiet?: boolean
+  /** что можно набрать; у телефона и email маска включается сама по type */
+  mask?: MaskKind
 }>()
 const model = defineModel<string>({ default: '' })
 const id = useId()
 
-// телефон форматируется на лету; курсор остаётся после той же по счёту цифры
+// маска на лету; курсор остаётся там, где печатали
+const kind = computed(() => props.mask ?? (props.type === 'email' ? 'email' : undefined))
+// у type="email" браузер не даёт управлять курсором, поэтому поле текстовое с почтовой клавиатурой
+const inputType = computed(() => (props.type === 'email' ? 'text' : props.type ?? 'text'))
 function onInput(e: Event) {
   const el = e.target as HTMLInputElement
-  if (props.type !== 'tel') { model.value = el.value; return }
   const raw = el.value
-  const caret = el.selectionStart ?? raw.length
-  const next = formatPhone(raw)
-  el.value = next
+  const phone = props.type === 'tel'
+  const next = phone ? formatPhone(raw) : kind.value ? masks[kind.value](raw) : raw
   model.value = next
+  if (next === raw) return
+  const caret = el.selectionStart ?? raw.length
+  el.value = next
   if (caret >= raw.length) return
-  const count = (s: string) => s.replace(/\D/g, '').length
-  let left = count(raw.slice(0, caret)) + Math.max(0, count(next) - count(raw))
   let pos = 0
-  while (pos < next.length && left > 0) if (/\d/.test(next[pos++])) left--
+  if (phone) {
+    // телефон переставляет пробелы и добавляет +7: считаем по цифрам
+    const count = (s: string) => s.replace(/\D/g, '').length
+    let left = count(raw.slice(0, caret)) + Math.max(0, count(next) - count(raw))
+    while (pos < next.length && left > 0) if (/\d/.test(next[pos++])) left--
+  } else pos = kind.value ? masks[kind.value](raw.slice(0, caret)).length : caret
   el.setSelectionRange(pos, pos)
 }
 
@@ -54,7 +64,7 @@ const classes = {
       :id="id"
       :value="model"
       @input="onInput"
-      :type="type ?? 'text'"
+      :type="inputType"
       :placeholder="placeholder"
       :autocomplete="autocomplete"
       :inputmode="inputmode"

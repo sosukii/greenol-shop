@@ -5,6 +5,7 @@ import { Combobox, ComboboxInput, ComboboxLabel, ComboboxOption, ComboboxOptions
 import { computed, watch, ref } from 'vue'
 import { suggestCities } from '@/data/cities'
 import UiIcon from './UiIcon.vue'
+import { masks } from '@/core/masks'
 
 const props = defineProps<{ label: string; placeholder?: string; error?: string; recent?: string[] }>()
 const emit = defineEmits<{ commit: [city: string] }>()
@@ -12,6 +13,16 @@ const model = defineModel<string>({ default: '' })
 const empty = computed(() => !model.value.trim())
 const recentSet = computed(() => new Set(props.recent ?? []))
 // на пустом поле сначала недавно использованные города, затем популярные
+function onType(e: Event) {
+  const el = e.target as HTMLInputElement
+  const next = masks.city(el.value)
+  if (next !== el.value) {
+    const pos = masks.city(el.value.slice(0, el.selectionStart ?? el.value.length)).length
+    el.value = next
+    el.setSelectionRange(pos, pos)
+  }
+  model.value = next
+}
 const items = computed(() => {
   if (empty.value && props.recent?.length) return [...props.recent, ...suggestCities('', 8).filter((c) => !recentSet.value.has(c))].slice(0, 8)
   return suggestCities(model.value)
@@ -44,7 +55,7 @@ const classes = {
       :placeholder="placeholder"
       autocomplete="off"
       :aria-invalid="!!error"
-      @input="model = ($event.target as HTMLInputElement).value"
+      @input="onType"
       @blur="emit('commit', model)"
       @focus="($event.target as HTMLInputElement).click()"
     />

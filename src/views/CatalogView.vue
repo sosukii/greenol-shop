@@ -130,8 +130,8 @@ const classes = {
           <form :class="classes.block" @submit.prevent="applyPrice">
             <p :class="classes.blockTitle">Цена, ₽</p>
             <div :class="classes.priceRow">
-              <UiInput v-model="minModel" label="От" inputmode="numeric" placeholder="0" quiet />
-              <UiInput v-model="maxModel" label="До" inputmode="numeric" placeholder="∞" quiet />
+              <UiInput v-model="minModel" label="От" mask="digits" inputmode="numeric" placeholder="0" quiet />
+              <UiInput v-model="maxModel" label="До" mask="digits" inputmode="numeric" placeholder="∞" quiet />
             </div>
             <UiButton type="submit" variant="secondary" size="sm">Применить</UiButton>
           </form>
@@ -167,8 +167,8 @@ const classes = {
         <form :class="classes.block" @submit.prevent="applyPrice">
           <p :class="classes.blockTitle">Цена, ₽</p>
           <div :class="classes.priceRow">
-            <UiInput v-model="minModel" label="От" inputmode="numeric" />
-            <UiInput v-model="maxModel" label="До" inputmode="numeric" />
+            <UiInput v-model="minModel" label="От" mask="digits" inputmode="numeric" />
+            <UiInput v-model="maxModel" label="До" mask="digits" inputmode="numeric" />
           </div>
           <UiButton type="submit" variant="secondary">Применить цену</UiButton>
         </form>
