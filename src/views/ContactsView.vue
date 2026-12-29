@@ -93,7 +93,7 @@ const classes = {
         <form v-else :class="classes.form" novalidate @submit.prevent="submit">
           <UiAlert v-if="failed" tone="danger">Не удалось отправить заявку. Попробуйте ещё раз или позвоните нам.</UiAlert>
           <UiInput v-model="form.name" label="Имя" autocomplete="name" :error="errors.name" />
-          <UiInput v-model="form.phone" label="Телефон" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00" :error="errors.phone" />
+          <UiInput v-model="form.phone" label="Телефон" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000 00 00" :error="errors.phone" />
           <UiTextarea v-model="form.message" label="Сообщение (необязательно)" />
           <div :class="classes.hp" aria-hidden="true"><label>Не заполняйте это поле<input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
           <UiCheckbox v-model="form.consent" :error="errors.consent">Согласен на обработку персональных данных для обратной связи</UiCheckbox>

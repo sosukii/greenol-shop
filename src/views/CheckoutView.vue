@@ -146,7 +146,7 @@ const classes = {
         <h2 id="c-contacts" :class="classes.h2">Контакты</h2>
         <div :class="classes.grid2">
           <UiInput v-model="form.name" label="Имя" autocomplete="name" :error="errors.name" @focusout="check('name')" />
-          <UiInput v-model="form.phone" label="Телефон" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000-00-00" :error="errors.phone" @focusout="check('phone')" />
+          <UiInput v-model="form.phone" label="Телефон" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 000 00 00" :error="errors.phone" @focusout="check('phone')" />
         </div>
         <UiInput v-model="form.email" label="Email (необязательно)" type="email" inputmode="email" autocomplete="email" :error="errors.email" @focusout="check('email')" />
       </section>

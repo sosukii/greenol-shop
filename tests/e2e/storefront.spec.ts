@@ -363,3 +363,20 @@ test('корзина: доставку можно выбрать, она вхо�
   await aside.getByRole('link', { name: 'Оформить заказ' }).click()
   await expect(page.getByRole('radio', { name: /курьер до двери/ })).toBeChecked()
 })
+
+test('телефон: +7 подставляется с первой цифры, пробелы расставляются, правка в середине не уносит курсор', async ({ page }) => {
+  await addProduct(page, 'raskoksovka-dvigatelya-reanimator')
+  await page.goto('/checkout')
+  const phone = page.getByLabel('Телефон')
+  await phone.pressSequentially('9')
+  await expect(phone).toHaveValue('+7 9')
+  await phone.pressSequentially('994997861')
+  await expect(phone).toHaveValue('+7 999 499 78 61')
+  // меняем первую цифру кода: курсор остаётся на месте
+  await phone.evaluate((el: HTMLInputElement) => el.setSelectionRange(4, 4))
+  await phone.press('Backspace')
+  await phone.pressSequentially('8')
+  await expect(phone).toHaveValue('+7 899 499 78 61')
+  for (let i = 0; i < 20; i++) await phone.press('End').then(() => phone.press('Backspace'))
+  await expect(phone).toHaveValue('')
+})

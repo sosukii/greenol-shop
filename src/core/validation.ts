@@ -4,7 +4,18 @@ export const normalizePhone = (v: string): string => {
   if (d.length === 10) return '+7' + d
   return ''
 }
-export const validatePhone = (v: string) => (normalizePhone(v) ? '' : 'Введите телефон в формате +7 900 000-00-00')
+/** Вид номера при вводе: «+7 999 499 78 61». Номера других стран не трогаем. */
+export const formatPhone = (v: string): string => {
+  const raw = v.trim()
+  let d = raw.replace(/\D/g, '')
+  if (raw.startsWith('+') && !raw.startsWith('+7')) return '+' + d.slice(0, 15) // длиннее номеров не бывает
+  if (!d) return ''
+  // код страны: набран как +7, одиночные 7/8 в начале или полный номер из 11 цифр
+  if (raw.startsWith('+7') || ((d[0] === '7' || d[0] === '8') && (d.length === 1 || d.length >= 11))) d = d.slice(1)
+  d = d.slice(0, 10)
+  return ['+7', d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8)].filter(Boolean).join(' ')
+}
+export const validatePhone = (v: string) => (normalizePhone(v) ? '' : 'Введите телефон в формате +7 900 000 00 00')
 export const validateRequired = (label: string) => (v: string) => (v.trim() ? '' : `Укажите ${label}`)
 export const validateEmail = (v: string) =>
   !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Проверьте адрес электронной почты'
