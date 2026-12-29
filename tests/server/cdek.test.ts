@@ -73,3 +73,13 @@ describe('клиент СДЭК', () => {
     await expect(q.quote('cdek', 'Казань', parcel)).rejects.toThrow(/^(?!.*SECRET)/)
   })
 })
+
+describe('адрес пункта выдачи', () => {
+  it('в списке — улица и дом, без индекса и города: они уже выбраны и съедают всю строку', async () => {
+    const fetchFn = (async (url: unknown) => new Response(JSON.stringify(String(url).includes('oauth')
+      ? { access_token: 't', expires_in: 3600 }
+      : [{ code: 'SPB1', name: 'SPB1', location: { address: 'ул. Садовая, 1', address_full: '190000, Россия, Санкт-Петербург, Санкт-Петербург, ул. Садовая, 1' } }]))) as typeof fetch
+    const [p] = await createCdekClient({ account: 'a', secure: 's', fetchFn }).pickupPoints(137)
+    expect(p.address).toBe('ул. Садовая, 1')
+  })
+})

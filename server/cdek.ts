@@ -98,7 +98,7 @@ export function createCdekClient(o: CdekOptions): CdekClient {
       const hit = points.get(key, TTL.pvz)
       if (hit) return hit
       const list = await call<{ code: string; name: string; work_time?: string; location?: { address_full?: string; address?: string } }[]>(`/deliverypoints?city_code=${code}&type=PVZ&size=1000`)
-      const out = list.map((p) => ({ code: p.code, name: p.name, address: p.location?.address_full ?? p.location?.address ?? '', workTime: p.work_time ?? '' }))
+      const out = list.map((p) => ({ code: p.code, name: p.name, address: p.location?.address ?? p.location?.address_full ?? '', workTime: p.work_time ?? '' }))
       points.set(key, out)
       return out
     },

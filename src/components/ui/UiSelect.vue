@@ -38,7 +38,7 @@ const classes = {
     <ListboxOptions ref="listRef" :class="classes.list">
       <ListboxOption v-for="o in options" :key="o.value" v-slot="{ active, selected }" :value="o.value" as="template">
         <li :class="classes.option(active, selected)">
-          <span class="truncate">{{ o.label }}</span>
+          <span class="min-w-0 break-words">{{ o.label }}</span>
           <UiIcon v-if="selected" name="check" :size="16" class="shrink-0 text-brand-600" />
         </li>
       </ListboxOption>

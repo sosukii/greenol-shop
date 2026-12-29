@@ -16,17 +16,17 @@ export async function quoteAll(items: { sku: string; qty: number }[], city: stri
   })
   const count = Math.max(1, lines.reduce((s, l) => s + l.qty, 0))
   const parcel = buildParcel(lines)
-  const out: DeliveryEstimate[] = []
-  for (const p of deliveryProviders) {
+  // тарифы спрашиваем параллельно: по очереди покупатель ждал несколько секунд
+  const out = await Promise.all(deliveryProviders.map(async (p) => {
     let est: DeliveryEstimate
-    try { est = estimateDelivery(p.id, city, count) } catch { continue }
+    try { est = estimateDelivery(p.id, city, count) } catch { return null }
     if (quoter && !p.pickup && lines.length) {
       try {
         const q = await quoter.quote(p.id, city, parcel)
         if (q) est = { ...est, price: withMarkup(q.carrierCost), daysMin: q.daysMin, daysMax: q.daysMax, estimated: false }
       } catch { /* остаётся запасная таблица */ }
     }
-    out.push(est)
-  }
-  return out
+    return est
+  }))
+  return out.filter((e) => e !== null)
 }
