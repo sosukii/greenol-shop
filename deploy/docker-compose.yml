@@ -10,6 +10,7 @@ services:
       DATA_FILE: /data/shop.db
       BACKUP_DIR: /data/backups
       NODE_ENV: production
+      SITE_URL: https://${SITE_HOST}
     volumes:
       - shop-data:/data
     healthcheck:

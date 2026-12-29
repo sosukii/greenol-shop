@@ -12,6 +12,7 @@ import { cities } from '../src/data/cities'
 import type { DeliveryQuoter } from '../src/core/delivery'
 import { quoteAll } from '../src/core/quote'
 import type { CdekClient } from './cdek'
+import { paymentForm, readCallback, type ModulbankConfig } from './modulbank'
 
 export interface AppConfig {
   store: Store
@@ -21,6 +22,8 @@ export interface AppConfig {
   quoter?: DeliveryQuoter
   /** клиент СДЭК для списка пунктов выдачи */
   cdek?: CdekClient
+  /** эквайринг Модульбанка; не задан — в тестовом режиме имитация оплаты */
+  modulbank?: ModulbankConfig
   /** уведомления менеджерам; не задано — выключены */
   notifier?: Notifier
   /** очередь уведомлений, которую забирает внешний пересыльщик */
@@ -86,7 +89,7 @@ export function createApp(cfg: AppConfig) {
   // (кросс-сайтовая форма так не отправится, а fetch требует CORS-preflight) + SameSite=Lax cookie.
   app.use('/api/*', async (c, next) => {
     const m = c.req.method
-    const isWebhook = c.req.path === '/api/payments/webhook'
+    const isWebhook = c.req.path === '/api/payments/webhook' || c.req.path === '/api/payments/modulbank'
     if (m !== 'GET' && m !== 'OPTIONS' && !isWebhook && !c.req.header('content-type')?.includes('application/json')) {
       return c.json({ error: 'unsupported-media-type' }, 415)
     }
@@ -175,8 +178,32 @@ export function createApp(cfg: AppConfig) {
     if (!['paid', 'failed', 'cancelled'].includes(status)) return c.json({ error: 'bad-status' }, 422)
     return c.json(pub(await payment(c, orderId, status)))
   })
+  // Модульбанк: в режиме sandbox платежи тестовые (testing=1), деньги не списываются
+  const testing = cfg.paymentMode !== 'live'
+  app.get('/api/payments/config', (c) => c.json({ gateway: cfg.modulbank ? 'modulbank' : null }))
+  app.post('/api/orders/:id/pay', async (c) => {
+    const bank = cfg.modulbank
+    if (!bank) return c.json({ error: 'no-gateway' }, 404)
+    let o = await findOrder(c.req.param('id'))
+    if (!o) return c.json({ error: 'not-found' }, 404)
+    if (o.payment.method !== 'card' || o.payment.status === 'paid' || o.status === 'cancelled') return c.json({ error: 'not-payable' }, 409)
+    if (!testing && !bank.vat) return c.json({ error: 'receipt-not-configured' }, 503)
+    if (o.payment.status !== 'pending') o = await retryPayment(cfg.store, o.id)
+    return c.json(await paymentForm(bank, o, testing))
+  })
+  app.post('/api/payments/modulbank', async (c) => {
+    if (!cfg.modulbank) return c.text('ERROR', 404)
+    const data = Object.fromEntries(Object.entries(await c.req.parseBody()).map(([k, v]) => [k, String(v)]))
+    const event = await readCallback(cfg.modulbank, data, testing)
+    if (!event) return c.text('ERROR: signature', 401)
+    const o = await findOrder(event.orderId)
+    if (!o) return c.text('ERROR: order', 404)
+    if (event.amount !== o.total) return c.text('ERROR: amount', 422)
+    if (event.status) await payment(c, o.id, event.status)
+    return c.text(`OK${o.id}`)
+  })
   app.post('/api/payments/sandbox/:id/:outcome', async (c) => {
-    if (cfg.paymentMode !== 'sandbox') return c.json({ error: 'forbidden' }, 403)
+    if (cfg.paymentMode !== 'sandbox' || cfg.modulbank) return c.json({ error: 'forbidden' }, 403)
     const outcome = c.req.param('outcome')
     if (!['paid', 'failed', 'cancelled'].includes(outcome)) return c.json({ error: 'bad-status' }, 422)
     return c.json(pub(await payment(c, c.req.param('id'), outcome as 'paid')))

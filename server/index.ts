@@ -5,6 +5,7 @@ import { sqliteStore } from './sqliteStore'
 import { notifierFromEnv } from './notify'
 import { outboxNotifier, sqliteOutbox } from './outbox'
 import { cdekQuoter, createCdekClient } from './cdek'
+import { modulbankFromEnv } from './modulbank'
 
 const need = (k: string) => {
   const v = process.env[k]
@@ -22,6 +23,7 @@ if (process.argv[1]?.endsWith('server/index.ts')) {
   const app = createApp({
     store: sqliteStore(dataFile),
     cdek,
+    modulbank: modulbankFromEnv(process.env),
     quoter: cdek && cdekQuoter(cdek),
     relay,
     sessionSecret: need('SESSION_SECRET'),

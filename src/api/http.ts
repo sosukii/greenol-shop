@@ -22,6 +22,10 @@ export function createHttpApi(base: string): Api {
     getOrder: (id) => req(`/api/orders/${id}`),
     simulatePayment: (id, outcome) => post(`/api/payments/sandbox/${id}/${outcome}`),
     retryPayment: (id) => post(`/api/orders/${id}/retry-payment`),
+    paymentGateway: async () => {
+      try { return (await req<{ gateway: 'modulbank' | null }>('/api/payments/config'))?.gateway ?? null } catch { return null }
+    },
+    startPayment: (id) => post(`/api/orders/${id}/pay`),
     createLead: (i) => post('/api/leads', i),
     geoCity: async () => {
       try { return (await req<{ city: string | null }>('/api/geo'))?.city ?? null } catch { return null }

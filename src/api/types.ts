@@ -4,6 +4,8 @@ import type { CreateLeadInput, CreateOrderInput, Lead, LeadStatus, Order, OrderS
 export type PublicOrder = Omit<Order, 'history' | 'idempotencyKey' | 'utm'>
 export interface PickupPoint { code: string; name: string; address: string; workTime: string }
 export type PaymentOutcome = 'paid' | 'failed' | 'cancelled'
+/** форма, которую браузер отправляет на платёжную страницу банка */
+export interface PaymentForm { url: string; fields: Record<string, string> }
 
 export interface Api {
   mode: 'local' | 'http'
@@ -12,6 +14,9 @@ export interface Api {
   /** Песочница платёжного шлюза: имитирует webhook банка */
   simulatePayment(id: string, outcome: PaymentOutcome): Promise<PublicOrder>
   retryPayment(id: string): Promise<PublicOrder>
+  /** подключённый банк; null — не подключён (тогда имитация оплаты) */
+  paymentGateway(): Promise<'modulbank' | null>
+  startPayment(id: string): Promise<PaymentForm | null>
   createLead(input: CreateLeadInput): Promise<void>
   /** Город посетителя (по IP на стороне сервера) для подстановки в расчёт доставки; null — не определён */
   geoCity(): Promise<string | null>

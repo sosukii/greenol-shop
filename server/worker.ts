@@ -5,6 +5,7 @@ import { d1Store, type D1Like } from './d1Store'
 import { notifierFromEnv } from './notify'
 import { relayOnce } from './relay'
 import { cdekQuoter, createCdekClient } from './cdek'
+import { modulbankFromEnv } from './modulbank'
 
 interface Env {
   DB: D1Like
@@ -24,6 +25,12 @@ interface Env {
   CDEK_ACCOUNT?: string
   CDEK_SECURE?: string
   CDEK_FROM_CITY?: string
+  SITE_URL?: string
+  MODULBANK_MERCHANT?: string
+  MODULBANK_SECRET?: string
+  MODULBANK_SNO?: string
+  MODULBANK_VAT?: string
+  MODULBANK_METHODS?: string
 }
 
 let cached: ReturnType<typeof createApp> | undefined
@@ -40,6 +47,7 @@ export default {
     cached ??= createApp({
       store: d1Store(env.DB),
       cdek,
+      modulbank: modulbankFromEnv(env as unknown as Record<string, string | undefined>),
       quoter: cdek && cdekQuoter(cdek),
       notifier: notifierFromEnv(env),
       sessionSecret: env.SESSION_SECRET,

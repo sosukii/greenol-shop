@@ -101,7 +101,8 @@ async function submit() {
     if (form.payment === 'card') track('go_to_payment', { total: order.total })
     cart.clear()
     try { sessionStorage.removeItem('greenol:order-key') } catch { /* noop */ }
-    await router.push({ path: '/order', query: { id: order.id } })
+    // pay=1: страница заказа сразу отправит покупателя на оплату, если банк подключён
+    await router.push({ path: '/order', query: { id: order.id, ...(form.payment === 'card' && { pay: '1' }) } })
   } catch (e) {
     if (e instanceof ValidationError) {
       Object.assign(errors, e.fields)

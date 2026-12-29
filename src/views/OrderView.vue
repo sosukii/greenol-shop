@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api, type PaymentOutcome, type PublicOrder } from '@/api'
 import { paymentMethods, site } from '@/config/site'
 import { formatPrice } from '@/utils/format'
@@ -11,6 +11,9 @@ import { UiAlert, UiBadge, UiButton, UiEmptyState, UiSkeleton } from '@/componen
 useSeo({ title: 'Ваш заказ — Greenol', description: 'Статус вашего заказа.', path: '/order', noindex: true })
 
 const route = useRoute()
+const router = useRouter()
+const gateway = ref<'modulbank' | null>(null)
+const payError = ref('')
 const order = ref<PublicOrder | null>(null)
 const loading = ref(true)
 const error = ref('')
@@ -30,7 +33,34 @@ async function load() {
     ecommerce('purchase', order.value.items.map((i) => ({ id: i.sku, name: i.title, price: i.price, quantity: i.qty })), { id: order.value.number, revenue: order.value.total })
   }
 }
-onMounted(() => { load(); window.addEventListener('focus', load) })
+onMounted(async () => {
+  window.addEventListener('focus', load)
+  const [g] = await Promise.all([api.paymentGateway(), load()])
+  gateway.value = g
+  if (route.query.pay !== '1') return
+  // убираем pay из адреса, чтобы «Назад» из банка не отправило туда снова
+  await router.replace({ path: '/order', query: { id: route.query.id } })
+  if (g && order.value?.payment.method === 'card' && order.value.payment.status === 'pending') await payOnline()
+})
+
+async function payOnline() {
+  if (busy.value || !order.value) return
+  busy.value = true
+  payError.value = ''
+  try {
+    const form = await api.startPayment(order.value.id)
+    if (!form) throw new Error('no-form')
+    const el = document.createElement('form')
+    el.method = 'POST'
+    el.action = form.url
+    for (const [name, value] of Object.entries(form.fields)) el.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value }))
+    document.body.append(el)
+    el.submit()
+  } catch {
+    payError.value = 'Не удалось открыть оплату. Попробуйте ещё раз или свяжитесь с нами.'
+  }
+  busy.value = false
+}
 onBeforeUnmount(() => window.removeEventListener('focus', load))
 
 async function simulate(o: PaymentOutcome) {
@@ -77,7 +107,12 @@ const classes = {
       <UiAlert v-else-if="status === 'pending'" tone="info" title="Ожидаем оплату">Заказ создан и ждёт оплаты. Статус обновится после подтверждения банком.</UiAlert>
       <UiAlert v-else tone="success" title="Заказ принят">Менеджер свяжется с вами по телефону {{ order.customer.phone }} для подтверждения.</UiAlert>
 
-      <section v-if="isCard && (status === 'pending' || status === 'failed' || status === 'cancelled') && site.paymentMode === 'sandbox'" :class="classes.sandbox" aria-label="Тестовая оплата">
+      <section v-if="gateway && isCard && status !== 'paid' && status !== 'unpaid' && order.status !== 'cancelled'" :class="classes.card" aria-label="Оплата">
+        <p v-if="site.paymentMode === 'sandbox'" class="text-sm text-slate-500">Тестовый режим: настоящие деньги не списываются.</p>
+        <UiAlert v-if="payError" tone="danger" title="Ошибка">{{ payError }}</UiAlert>
+        <div :class="classes.actions"><UiButton :loading="busy" @click="payOnline">{{ status === 'pending' ? 'Оплатить' : 'Повторить оплату' }}</UiButton></div>
+      </section>
+      <section v-else-if="isCard && (status === 'pending' || status === 'failed' || status === 'cancelled') && site.paymentMode === 'sandbox'" :class="classes.sandbox" aria-label="Тестовая оплата">
         <div><UiBadge tone="warning">Тестовая оплата</UiBadge></div>
         <p class="text-sm">Банковский модуль ещё не подключён: здесь можно имитировать ответ платёжной страницы. Реальные деньги не списываются.</p>
         <div v-if="status === 'pending'" :class="classes.actions">

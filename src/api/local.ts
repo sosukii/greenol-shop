@@ -46,6 +46,8 @@ export const localApi: Api = {
   },
   simulatePayment: async (id, outcome) => pub(await applyPaymentEvent(store, id, outcome)),
   retryPayment: async (id) => pub(await retryPayment(store, id)),
+  paymentGateway: async () => null,
+  startPayment: async () => null,
   createLead: async (i) => {
     await createLead(store, i)
   },
