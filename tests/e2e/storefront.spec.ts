@@ -96,9 +96,10 @@ test.describe('корзина и оформление', () => {
     await page.reload()
     await expect(page.getByText('3 070 ₽').first()).toBeVisible()
     await page.getByRole('button', { name: /Удалить: Раскоксовка/ }).click()
+    await expect(page.getByRole('button', { name: /Удалить: Раскоксовка/ })).toHaveCount(0, { timeout: 7000 })
     await expect(page.getByText('890 ₽').first()).toBeVisible()
     await page.getByRole('button', { name: /Удалить: Промывка/ }).click()
-    await expect(page.getByText('В корзине пока пусто')).toBeVisible()
+    await expect(page.getByText('В корзине пока пусто')).toBeVisible({ timeout: 7000 })
   })
 
   test('пустой checkout показывает пустое состояние', async ({ page }) => {
@@ -399,4 +400,58 @@ test('маски полей: лишние символы не вводятся �
   const from = page.getByRole('textbox', { name: 'От', exact: true }).first()
   await from.pressSequentially('5a0-0')
   await expect(from).toHaveValue('500')
+})
+
+test('корзина: минус на последней штуке удаляет товар — размытие и кольцо 4 секунды', async ({ page }) => {
+  await addProduct(page, 'raskoksovka-dvigatelya-reanimator')
+  await page.goto('/cart')
+  const minus = page.getByRole('button', { name: /Удалить последнюю штуку: Раскоксовка/ })
+  await expect(minus).toBeEnabled()
+  await minus.click()
+  const ring = page.getByRole('status', { name: /Удаляем: Раскоксовка/ })
+  await expect(ring).toBeVisible()
+  await expect(page.getByTestId('cart-row-content')).toHaveClass(/blur/)
+  await page.waitForTimeout(2500)
+  await expect(ring).toBeVisible()
+  await expect(page.getByText('В корзине пока пусто')).toBeVisible({ timeout: 4000 })
+})
+
+test('корзина: уход со страницы во время удаления всё равно удаляет товар', async ({ page }) => {
+  await addProduct(page, 'raskoksovka-dvigatelya-reanimator')
+  await page.goto('/cart')
+  await page.getByRole('button', { name: /^Удалить: Раскоксовка/ }).click()
+  await page.getByRole('link', { name: 'Каталог' }).first().click()
+  await expect(page).toHaveURL(/\/catalog/)
+  await page.goBack()
+  await expect(page.getByText('В корзине пока пусто')).toBeVisible()
+})
+
+test('ошибки гаснут, как только поле исправлено: оформление и контакты', async ({ page }) => {
+  await addProduct(page, 'raskoksovka-dvigatelya-reanimator')
+  await page.goto('/checkout')
+  await page.getByRole('button', { name: /Оформить|Оплатить|Подтвердить/ }).last().click()
+  const consent = page.getByText('Необходимо согласие на обработку')
+  await expect(consent).toBeVisible()
+  await page.getByLabel(/Согласен на обработку/).check()
+  await expect(consent).toHaveCount(0)
+  await expect(page.getByText('Укажите имя')).toBeVisible() // незаполненное остаётся
+  await page.getByLabel('Имя').fill('Света')
+  await expect(page.getByText('Укажите имя')).toHaveCount(0)
+
+  await page.goto('/contacts')
+  await page.getByRole('button', { name: /Отправить/ }).click()
+  await expect(consent).toBeVisible()
+  await page.getByLabel(/Согласен на обработку/).check()
+  await expect(consent).toHaveCount(0)
+})
+
+test('email: подсказки с популярными доменами подставляются по нажатию', async ({ page }) => {
+  await addProduct(page, 'raskoksovka-dvigatelya-reanimator')
+  await page.goto('/checkout')
+  const email = page.getByLabel(/Email/)
+  await expect(email).toHaveAttribute('placeholder', 'name@mail.ru')
+  await email.pressSequentially('sveta')
+  await page.getByRole('button', { name: 'sveta@yandex.ru' }).click()
+  await expect(email).toHaveValue('sveta@yandex.ru')
+  await expect(page.getByRole('button', { name: /^sveta@/ })).toHaveCount(0)
 })

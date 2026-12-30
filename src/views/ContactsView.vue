@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useClearFixedErrors } from '@/composables/useClearFixedErrors'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '@/api'
@@ -22,6 +23,12 @@ const route = useRoute()
 const form = reactive({ name: '', phone: '', message: '', consent: false, website: '' })
 const errors = reactive<Record<string, string>>({})
 const sending = ref(false)
+const rules = {
+  name: validateRequired('имя'),
+  phone: validatePhone,
+  consent: (v: boolean) => (v ? '' : 'Необходимо согласие на обработку персональных данных'),
+}
+useClearFixedErrors(form, errors, rules)
 const done = ref(false)
 const failed = ref(false)
 
@@ -40,9 +47,9 @@ const messengers = computed(() =>
 
 async function submit() {
   failed.value = false
-  errors.name = validateRequired('имя')(form.name)
-  errors.phone = validatePhone(form.phone)
-  errors.consent = form.consent ? '' : 'Необходимо согласие на обработку персональных данных'
+  errors.name = rules.name(form.name)
+  errors.phone = rules.phone(form.phone)
+  errors.consent = rules.consent(form.consent)
   if (Object.values(errors).some(Boolean)) return
   sending.value = true
   try {

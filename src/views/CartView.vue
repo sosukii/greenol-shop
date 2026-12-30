@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useCartStore } from '@/stores/cart'
 import { formatPrice, plural } from '@/utils/format'
 import { useSeo } from '@/composables/useSeo'
 import { ecommerce, track } from '@/composables/analytics'
 import ProductImage from '@/components/catalog/ProductImage.vue'
-import { UiBreadcrumbs, UiButton, UiEmptyState, UiIcon, UiQuantity, UiSkeleton } from '@/components/ui'
+import { UiBreadcrumbs, UiButton, UiEmptyState, UiIcon, UiProgressRing, UiQuantity, UiSkeleton } from '@/components/ui'
 import DeliveryEstimate from '@/components/delivery/DeliveryEstimate.vue'
 
 useSeo({ title: 'Корзина — Greenol', description: 'Ваша корзина в интернет-магазине Greenol.', path: '/cart', noindex: true })
@@ -15,7 +15,22 @@ const deliveryPrice = ref<number | null>(null)
 const total = computed(() => cart.subtotal + (deliveryPrice.value ?? 0))
 onMounted(() => { if (cart.items.length) track('view_cart', { items: cart.count }) })
 
+/** Сколько товар крутится в «удалении», прежде чем уйти из корзины */
+const REMOVE_DELAY = 4000
+const removing = ref<Record<string, ReturnType<typeof setTimeout>>>({})
+
+function startRemove(sku: string) {
+  removing.value[sku] ??= setTimeout(() => remove(sku), REMOVE_DELAY)
+}
+
+// ушли со страницы раньше: удаляем сразу, человек уже попросил
+onBeforeUnmount(() => {
+  for (const sku of Object.keys(removing.value)) remove(sku)
+})
+
 function remove(sku: string) {
+  clearTimeout(removing.value[sku])
+  delete removing.value[sku]
   const i = cart.items.find((x) => x.sku === sku)
   if (i) ecommerce('remove', [{ id: i.sku, name: i.title, price: i.price, quantity: i.qty }])
   cart.remove(sku)
@@ -25,7 +40,10 @@ const classes = {
   title: 'mb-5 text-2xl font-bold sm:text-3xl',
   layout: 'grid gap-6 lg:grid-cols-[1fr_22rem]',
   list: 'flex flex-col gap-3',
-  row: 'grid grid-cols-[4.5rem_1fr] gap-x-4 gap-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[5.5rem_1fr_auto] sm:p-4',
+  row: 'relative rounded-2xl border border-slate-200 bg-white p-3 sm:p-4',
+  removing: 'pointer-events-none select-none blur-sm',
+  overlay: 'absolute inset-0 flex items-center justify-center',
+  content: 'grid grid-cols-[4.5rem_1fr] gap-x-4 gap-y-3 transition sm:grid-cols-[5.5rem_1fr_auto]',
   info: 'flex min-w-0 flex-col justify-between gap-2',
   name: 'font-medium leading-5 hover:text-brand-600',
   sub: 'mt-1 text-sm text-slate-500',
@@ -50,17 +68,22 @@ const classes = {
   <div v-else :class="classes.layout">
     <ul :class="classes.list">
       <li v-for="item in cart.items" :key="item.sku" :class="classes.row">
-        <RouterLink :to="`/product/${item.slug}`" tabindex="-1" aria-hidden="true" class="self-start"><ProductImage :id="item.image" :alt="item.title" sizes="96px" /></RouterLink>
-        <div :class="classes.info">
-          <div>
-            <RouterLink :to="`/product/${item.slug}`" :class="classes.name">{{ item.title }}</RouterLink>
-            <p :class="classes.sub">{{ item.label ? item.label + ' · ' : '' }}{{ formatPrice(item.price) }} за шт.</p>
+        <div data-testid="cart-row-content" :class="[classes.content, item.sku in removing && classes.removing]" :inert="item.sku in removing">
+          <RouterLink :to="`/product/${item.slug}`" tabindex="-1" aria-hidden="true" class="self-start"><ProductImage :id="item.image" :alt="item.title" sizes="96px" /></RouterLink>
+          <div :class="classes.info">
+            <div>
+              <RouterLink :to="`/product/${item.slug}`" :class="classes.name">{{ item.title }}</RouterLink>
+              <p :class="classes.sub">{{ item.label ? item.label + ' · ' : '' }}{{ formatPrice(item.price) }} за шт.</p>
+            </div>
+            <button type="button" :class="classes.remove" :aria-label="`Удалить: ${item.title}`" @click="startRemove(item.sku)"><UiIcon name="trash" :size="16" /></button>
           </div>
-          <button type="button" :class="classes.remove" :aria-label="`Удалить: ${item.title}`" @click="remove(item.sku)"><UiIcon name="trash" :size="16" /></button>
+          <div :class="classes.right">
+            <UiQuantity :model-value="item.qty" :remove-label="`Удалить последнюю штуку: ${item.title}`" @update:model-value="cart.setQty(item.sku, $event)" @remove="startRemove(item.sku)" />
+            <span :class="classes.sum">{{ formatPrice(item.price * item.qty) }}</span>
+          </div>
         </div>
-        <div :class="classes.right">
-          <UiQuantity :model-value="item.qty" @update:model-value="cart.setQty(item.sku, $event)" />
-          <span :class="classes.sum">{{ formatPrice(item.price * item.qty) }}</span>
+        <div v-if="item.sku in removing" :class="classes.overlay" role="status" :aria-label="`Удаляем: ${item.title}`">
+          <UiProgressRing :duration="REMOVE_DELAY" />
         </div>
       </li>
     </ul>

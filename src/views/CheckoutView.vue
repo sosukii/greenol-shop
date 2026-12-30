@@ -10,6 +10,7 @@ import { PICKUP_ADDRESS, deliveryProviders, isPickup, paymentAllowed, paymentMet
 import { useCartStore } from '@/stores/cart'
 import { useDeliveryStore } from '@/stores/delivery'
 import { formatPrice, plural } from '@/utils/format'
+import { useClearFixedErrors } from '@/composables/useClearFixedErrors'
 import { useSeo } from '@/composables/useSeo'
 import { track } from '@/composables/analytics'
 import { UiAlert, UiBreadcrumbs, UiButton, UiCheckbox, UiCityInput, UiEmptyState, UiInput, UiSelect, UiSkeleton, UiTextarea } from '@/components/ui'
@@ -72,11 +73,14 @@ const total = computed(() => cart.subtotal + (delivery.value?.price ?? 0))
 const rules: Record<string, (v: string) => string> = {
   name: validateRequired('имя'), phone: validatePhone, email: validateEmail, city: validateRequired('город'), address: validateRequired('адрес или пункт выдачи'),
 }
+const consentRule = (v: boolean) => (v ? '' : 'Необходимо согласие на обработку персональных данных')
+useClearFixedErrors(form, errors, { ...rules, consent: consentRule })
+watch(pickup, (p) => { if (p) { errors.city = ''; errors.address = '' } })
 const check = (f: string) => { errors[f] = rules[f]((form as never)[f]) }
 function validate() {
   Object.keys(rules).forEach(check)
   if (pickup.value) { errors.city = ''; errors.address = '' }
-  errors.consent = form.consent ? '' : 'Необходимо согласие на обработку персональных данных'
+  errors.consent = consentRule(form.consent)
   return Object.values(errors).every((e) => !e)
 }
 

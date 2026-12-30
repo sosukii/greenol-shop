@@ -21,6 +21,7 @@ watch(() => props.order, (o) => { provider.value = o.delivery.provider; address.
 
 const unpaid = computed(() => props.order.payment.status !== 'paid')
 const closed = computed(() => props.order.status === 'cancelled' || props.order.status === 'completed')
+watch([provider, address], () => { errors.value = {} })
 const changed = computed(() => provider.value !== props.order.delivery.provider || (!isPickup(provider.value) && address.value !== props.order.delivery.address))
 const errorText = computed(() => Object.values(errors.value).join('. '))
 
