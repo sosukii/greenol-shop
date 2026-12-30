@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type AppConfig } from '../../server/app'
-import { MODULBANK_PAY_URL, sign, type ModulbankConfig } from '../../server/modulbank'
+import { MODULBANK_PAY_URL, modulbankFromEnv, paymentForm, sign, type ModulbankConfig } from '../../server/modulbank'
 import { hashPassword } from '@/core/auth'
 import { memoryStore, orderInput } from '../unit/helpers'
 
@@ -112,5 +112,25 @@ describe('без ключей банка', () => {
 describe('адрес платёжной страницы', () => {
   it('без черты на конце, как у действующего магазина', () => {
     expect(MODULBANK_PAY_URL).toBe('https://pay.modulbank.ru/pay')
+  })
+})
+
+describe('тестовый ключ и адрес для банка', () => {
+  const env = { MODULBANK_MERCHANT: 'm', MODULBANK_SECRET: 'live', MODULBANK_TEST_SECRET: 'test', SITE_URL: 'https://1.2.3.4.sslip.io' }
+  const order = { id: 'o1', number: 'GR-1', total: 10, customer: { name: 'Т', phone: '+79990000000' }, items: [], delivery: { price: 0 } } as never
+
+  it('тестовый платёж подписывается тестовым ключом, боевой — боевым', async () => {
+    const cfg = modulbankFromEnv(env)!
+    const t = (await paymentForm(cfg, order, true)).fields
+    expect(t.signature).toBe(await sign(t, 'test'))
+    const live = (await paymentForm(cfg, order, false)).fields
+    expect(live.signature).toBe(await sign(live, 'live'))
+  })
+
+  it('PAYMENT_SITE_URL заменяет адрес, который уходит в банк', async () => {
+    const cfg = modulbankFromEnv({ ...env, PAYMENT_SITE_URL: 'https://1-2-3-4.sslip.io/' })!
+    const { fields } = await paymentForm(cfg, order, true)
+    expect(fields.callback_url).toBe('https://1-2-3-4.sslip.io/api/payments/modulbank')
+    expect(fields.success_url).toBe('https://1-2-3-4.sslip.io/order?id=o1')
   })
 })

@@ -8,6 +8,8 @@ export const MODULBANK_PAY_URL = 'https://pay.modulbank.ru/pay'
 export interface ModulbankConfig {
   merchant: string
   secret: string
+  /** отдельный ключ банка для тестовых платежей (testing=1); нет — берётся основной */
+  testSecret?: string
   /** система налогообложения для чека */
   sno: string
   /** код ставки НДС в чеке; пусто — чек не передаётся (и боевые платежи запрещены) */
@@ -23,9 +25,10 @@ export function modulbankFromEnv(env: Record<string, string | undefined>): Modul
   return {
     merchant: env.MODULBANK_MERCHANT,
     secret: env.MODULBANK_SECRET,
+    testSecret: env.MODULBANK_TEST_SECRET || undefined,
     sno: env.MODULBANK_SNO || 'usn_income_outcome',
     vat: env.MODULBANK_VAT || undefined,
-    siteUrl: env.SITE_URL.replace(/\/$/, ''),
+    siteUrl: (env.PAYMENT_SITE_URL || env.SITE_URL).replace(/\/$/, ''),
     methods: env.MODULBANK_METHODS?.split(',').map((s) => s.trim()).filter(Boolean),
   }
 }
@@ -41,6 +44,8 @@ export async function sign(params: Record<string, string>, secret: string) {
 }
 
 const itemName = (s: string) => s.replace(/[^0-9a-zа-яё"(),.:; -]/gi, '').slice(0, 64)
+
+const keyFor = (cfg: ModulbankConfig, testing: boolean) => (testing && cfg.testSecret) || cfg.secret
 
 export async function paymentForm(cfg: ModulbankConfig, order: Order, testing: boolean) {
   const back = `${cfg.siteUrl}/order?id=${encodeURIComponent(order.id)}`
@@ -71,14 +76,14 @@ export async function paymentForm(cfg: ModulbankConfig, order: Order, testing: b
     fields.receipt_contact = order.customer.email || order.customer.phone
     fields.receipt_items = JSON.stringify(items)
   }
-  fields.signature = await sign(fields, cfg.secret)
+  fields.signature = await sign(fields, keyFor(cfg, testing))
   for (const k of Object.keys(fields)) if (fields[k] === '') delete fields[k]
   return { url: MODULBANK_PAY_URL, fields }
 }
 
 /** null — уведомление не наше или подделано */
 export async function readCallback(cfg: ModulbankConfig, data: Record<string, string>, testing: boolean) {
-  if (data.signature !== (await sign(data, cfg.secret))) return null
+  if (data.signature !== (await sign(data, keyFor(cfg, testing)))) return null
   if (data.merchant !== cfg.merchant || data.testing !== (testing ? '1' : '0') || data.currency !== 'RUB') return null
   const status = data.state === 'COMPLETE' || data.state === 'AUTHORIZED' ? ('paid' as const) : data.state === 'FAILED' ? ('failed' as const) : undefined
   return { orderId: data.order_id, amount: Number(data.amount), status }

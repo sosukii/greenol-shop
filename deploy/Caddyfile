@@ -1,4 +1,15 @@
 # HTTPS-сертификат Caddy получает сам. Сайт и API на одном домене — сторонние cookie не нужны.
+# Второй адрес для банка: его фильтр не пропускает IP через точки в ссылках. Принимает уведомления банка,
+# покупателя возвращает на основной адрес.
+{$ALT_HOST} {
+	handle /api/payments/modulbank {
+		reverse_proxy api:8787
+	}
+	handle {
+		redir https://{$SITE_HOST}{uri} 302
+	}
+}
+
 {$SITE_HOST} {
 	encode zstd gzip
 
