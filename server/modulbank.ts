@@ -3,7 +3,7 @@
 // Работает на Node и Cloudflare Workers. Секретный ключ в ответы и логи не попадает.
 import type { Order } from '../src/core/types'
 
-export const MODULBANK_PAY_URL = 'https://pay.modulbank.ru/pay/'
+export const MODULBANK_PAY_URL = 'https://pay.modulbank.ru/pay'
 
 export interface ModulbankConfig {
   merchant: string

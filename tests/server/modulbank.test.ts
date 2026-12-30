@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, type AppConfig } from '../../server/app'
-import { sign, type ModulbankConfig } from '../../server/modulbank'
+import { MODULBANK_PAY_URL, sign, type ModulbankConfig } from '../../server/modulbank'
 import { hashPassword } from '@/core/auth'
 import { memoryStore, orderInput } from '../unit/helpers'
 
@@ -39,7 +39,7 @@ describe('начало оплаты', () => {
     const r = await pay(o.id)
     expect(r.status).toBe(200)
     const { url, fields } = await r.json()
-    expect(url).toBe('https://pay.modulbank.ru/pay/')
+    expect(url).toBe('https://pay.modulbank.ru/pay')
     expect(fields).toMatchObject({ merchant: 'm1', testing: '1', currency: 'RUB', order_id: o.id, amount: `${o.total}.00`, success_url: `https://shop.test/order?id=${o.id}`, callback_url: 'https://shop.test/api/payments/modulbank' })
     expect(fields.signature).toBe(await sign(fields, 'secret1'))
     expect(JSON.stringify(fields)).not.toContain('secret1')
@@ -106,5 +106,11 @@ describe('без ключей банка', () => {
     app = await make({ modulbank: undefined })
     expect(await (await app.request('/api/payments/config')).json()).toEqual({ gateway: null })
     expect((await pay((await newOrder()).id)).status).toBe(404)
+  })
+})
+
+describe('адрес платёжной страницы', () => {
+  it('без черты на конце, как у действующего магазина', () => {
+    expect(MODULBANK_PAY_URL).toBe('https://pay.modulbank.ru/pay')
   })
 })
